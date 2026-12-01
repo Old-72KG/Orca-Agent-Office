@@ -1,3 +1,8 @@
+import {
+  FLOOR_SIZE, ZONES, FURNITURE, DESKS, REST, REST_SLOTS, HUDDLE_SLOTS, CAT_STOPS,
+  WALK_CLEARANCE, CAT_CLEARANCE, assignSlots, clearWalkStep, onApproach, planRoute,
+} from './floor-plan.js';
+
 const canvas = document.getElementById('office');
 const stage = canvas.parentElement;
 const labels = document.getElementById('scene-labels');
@@ -22,13 +27,13 @@ const roomPage = document.getElementById('room-page');
 const roomPrev = document.getElementById('room-prev');
 const roomNext = document.getElementById('room-next');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const coarsePointer = matchMedia('(pointer: coarse)');
 
 const WIDTH = 800;
 const HEIGHT = 568;
-const FLOOR_SIZE = 7;
-const WALL_HEIGHT = 146;
-const HALF_TILE_W = 43;
-const HALF_TILE_H = 22;
+const WALL_HEIGHT = 136;
+const HALF_TILE_W = 44;
+const HALF_TILE_H = 21;
 const SLOPE = HALF_TILE_H / HALF_TILE_W;
 const THEMES = [
   {
@@ -73,32 +78,6 @@ const PALETTES = {
 };
 const AGENT_NAMES = { antigravity: 'Antigravity', codex: 'Codex', claude: 'Claude' };
 const STATUS_NAMES = { working: '작업 중', done: '작업 마침', idle: '대기 중' };
-const DESKS = [
-  { x: 1.45, y: 1.35 }, { x: 3.48, y: 1.35 }, { x: 5.51, y: 1.35 },
-  { x: 1.45, y: 3.45 }, { x: 3.48, y: 3.45 }, { x: 5.51, y: 3.45 },
-];
-const DESK_SEATS = DESKS.map(deskSeat);
-const REST_STOPS = [
-  { x: 1.28, y: 6.05, pose: 'brew' },
-  { x: 3.45, y: 5.75, pose: 'couch' },
-  { x: 2.72, y: .43, pose: 'board' },
-  { x: 1.49, y: 5.14, pose: 'coffee' },
-  { x: 4.18, y: 5.75, pose: 'couch' },
-  { x: 3.57, y: .43, pose: 'board' },
-];
-const AISLE_X = 6.79;
-const LOUNGE_AISLE = 4.82;
-const REST_DWELL = 11000;
-const CAT_STOPS = [
-  { x: 3.2, y: 6.63, pose: 'curl' },
-  { x: 2.08, y: 6.63, pose: 'pause' },
-  { x: 1.61, y: 6.42, pose: 'pause' },
-  { x: 1.69, y: 4.88, pose: 'pause' },
-  { x: 4.81, y: 4.88, pose: 'pause' },
-  { x: 5.78, y: 4.89, pose: 'pause' },
-  { x: 5.77, y: 6.54, pose: 'curl' },
-  { x: 5.22, y: 6.67, pose: 'pause' },
-];
 const WINDOW_WIDTH = 235;
 const WINDOW_HEIGHT = 99;
 const MULLIONS = [74, 154];
@@ -119,7 +98,8 @@ let privacyMode = false;
 let selectedId = null;
 let currentRoom = 0;
 let sceneRoom = '';
-let roomEnteredAt = 0;
+let demoStartedAt = 0;
+let demoPhase = -1;
 let roomCount = 1;
 let placements = [];
 let links = [];
@@ -129,10 +109,10 @@ let cssHeight = 0;
 let roomDirty = true;
 let lastFrame = 0;
 const actors = new Map();
-const cat = { ...CAT_STOPS[0], target: CAT_STOPS[0], direction: -1, nextStop: 1, restUntil: 3000, reactedAt: -Infinity };
+const cat = { ...walker(CAT_STOPS[0]), direction: -1, nextStop: 1, restUntil: 3000, reactedAt: -Infinity };
 
 function iso(x, y, z = 0) {
-  return { x: WIDTH / 2 + (x - y) * HALF_TILE_W, y: 194 + (x + y) * HALF_TILE_H - z };
+  return { x: WIDTH / 2 + (x - y) * HALF_TILE_W, y: 156 + (x + y) * HALF_TILE_H - z };
 }
 
 function polygon(points, color, outline, weight = 1) {
@@ -228,16 +208,16 @@ function drawWalls(theme) {
     const w = FLOOR_SIZE * HALF_TILE_W;
     const seam = side === 'left' ? '#10232f40' : '#33243935';
     rect(0, 0, w, WALL_HEIGHT, 0, gradient(0, 0, w, 97, theme.walls[index]));
-    rect(0, 105, w, 41, 0, gradient(0, 105, 0, 146, [theme.panels[index], theme.edge[0]]));
+    rect(0, 95, w, 41, 0, gradient(0, 95, 0, WALL_HEIGHT, [theme.panels[index], theme.edge[0]]));
     for (let x = 18; x + 18 < w; x += 37) {
-      rect(x - 9, 113, 30, 23, 1, '#00000012', seam);
-      line([[x - 7, 135], [x + 20, 135], [x + 20, 115]], '#fff1db22', .7);
+      rect(x - 9, 103, 30, 23, 1, '#00000012', seam);
+      line([[x - 7, 125], [x + 20, 125], [x + 20, 105]], '#fff1db22', .7);
     }
-    for (let x = 8; x < w; x += 12) line([[x, 3], [x, 104]], '#fff0dd0e', .65);
-    rect(0, 103, w, 4, 0, theme.panels[index]);
-    rect(0, 103, w, 1.1, 0, theme.trim);
-    rect(0, 140, w, 6, 0, theme.edge[0]);
-    rect(0, 140, w, 1, 0, '#fff1cd55');
+    for (let x = 8; x < w; x += 12) line([[x, 3], [x, 94]], '#fff0dd0e', .65);
+    rect(0, 93, w, 4, 0, theme.panels[index]);
+    rect(0, 93, w, 1.1, 0, theme.trim);
+    rect(0, 130, w, 6, 0, theme.edge[0]);
+    rect(0, 130, w, 1, 0, '#fff1cd55');
     rect(0, 0, w, 2.8, 0, theme.cap);
     rect(0, 3, w, 2, 0, seam);
     ctx.restore();
@@ -249,7 +229,7 @@ function drawWalls(theme) {
 }
 
 function windowSpace() {
-  wall('left', 29, WALL_HEIGHT - 13);
+  wall('left', 54, WALL_HEIGHT - 13);
 }
 
 function drawSkyline(theme) {
@@ -438,19 +418,20 @@ function drawWallDetails(theme) {
 }
 
 function drawFloor(theme) {
+  const size = FLOOR_SIZE;
   const [left, inner, right] = theme.edge;
-  glow(400, 482, 330, 83, '#080b1cd9');
-  polygon([iso(0, 7), iso(7, 7), iso(7, 7, -21), iso(0, 7, -21)], gradient(99, 380, 400, 526, [left, inner]));
-  polygon([iso(7, 0), iso(7, 7), iso(7, 7, -21), iso(7, 0, -21)], gradient(700, 350, 415, 526, [right, inner]));
-  plane(0, 0, 7, 7, theme.wood[0]);
-  for (let row = 0; row < 18; row++) {
-    const y = row * 7 / 18;
-    const depth = 7 / 18;
+  glow(400, 490, 380, 78, '#080b1cd9');
+  polygon([iso(0, size), iso(size, size), iso(size, size, -21), iso(0, size, -21)], gradient(35, 340, 400, 526, [left, inner]));
+  polygon([iso(size, 0), iso(size, size), iso(size, size, -21), iso(size, 0, -21)], gradient(765, 340, 415, 526, [right, inner]));
+  plane(0, 0, size, size, theme.wood[0]);
+  for (let row = 0; row < 21; row++) {
+    const y = row * size / 21;
+    const depth = size / 21;
     let x = 0;
     let length = [1.45, .82, 2.18, 1.82][row % 4];
     let board = 0;
-    while (x < 7) {
-      const w = Math.min(length, 7 - x);
+    while (x < size) {
+      const w = Math.min(length, size - x);
       const color = theme.wood[(board * 3 + row * 7) % theme.wood.length];
       plane(x, y, w, depth, color, '#3420392e');
       if (w > .64) {
@@ -468,26 +449,39 @@ function drawFloor(theme) {
       board++;
     }
   }
-  const a = iso(0, 7), b = iso(7, 7), c = iso(7, 0);
+  const a = iso(0, size), b = iso(size, size), c = iso(size, 0);
   line([[a.x, a.y], [b.x, b.y], [c.x, c.y]], theme.trim, 2);
   line([[a.x + 1, a.y + 8], [b.x, b.y + 8], [c.x - 1, c.y + 8]], '#ffd4a755', 1);
   line([[a.x + 1, a.y + 18], [b.x, b.y + 18], [c.x - 1, c.y + 18]], '#170f2988', 1);
 
-  glow(322, 277, 210, 96, theme.spill);
-  for (const y of [1.03, 2.85, 4.67]) {
-    const a = iso(0, y);
-    const b = iso(4.65, y + .26);
-    const light = gradient(a.x, a.y, b.x, b.y, [theme.spill, '#ffffff00']);
-    polygon([a, b, iso(4.65, y + 1.69), iso(0, y + 1.6)], light);
-  }
+  const tiles = (area, columnCount, rowCount, colors, seam) => {
+    const { x, y, w, d } = area;
+    for (let row = 0; row < rowCount; row++) {
+      for (let col = 0; col < columnCount; col++) {
+        plane(x + col * w / columnCount, y + row * d / rowCount,
+          w / columnCount, d / rowCount, colors[(row * 3 + col) % colors.length], seam);
+      }
+    }
+  };
+  const passageColors = { rain: ['#c49b77', '#b99376', '#caa27f'], sunset: ['#e1ae7c', '#cf946c', '#e8b184'], day: ['#ead0a4', '#dfc49b', '#f1d9b0'] };
+  const studioColors = { rain: ['#546d7c', '#577382'], sunset: ['#7e737f', '#847985'], day: ['#81999b', '#8ba1a0'] };
+  tiles(ZONES.studio, 6, 8, studioColors[theme.id], '#292e4b29');
+  tiles(ZONES.windowDesks, 5, 7, studioColors[theme.id], '#292e4b29');
+  tiles(ZONES.passage, 2, 15, passageColors[theme.id], '#59414b36');
+  tiles(ZONES.huddle, 5, 5, ['#677f80', '#6d8384', '#768b87', '#627880'], '#26394540');
+  drawRug(theme);
+  tiles(ZONES.kitchenette, 3, 4, ['#a98c78', '#b69b85', '#c2aa8e'], '#654b553e');
+  drawEntry(theme);
+
+  glow(310, 255, 206, 91, theme.spill);
   for (const { x, y } of DESKS) {
-    const p = iso(x + .5, y + .03);
-    glow(p.x + 5, p.y + 5, 48, 23, theme.lamp);
+    const p = iso(x, y);
+    glow(p.x, p.y, 53, 27, theme.lamp);
   }
 }
 
 function drawRug(theme) {
-  const x = 2.04, y = 5.02, w = 3.85, d = 1.72;
+  const { x, y, w, d } = ZONES.lounge;
   const [edge, border, field, thread] = theme.rug;
   plane(x + .02, y + .04, w, d, '#18182f61');
   plane(x, y, w, d, edge, '#39283c');
@@ -510,8 +504,24 @@ function drawRug(theme) {
   }
 }
 
+function drawEntry(theme) {
+  const { x, y, w, d } = ZONES.entry;
+  plane(x + .14, y + .08, w - .28, d - .17, '#394655', '#725d62');
+  for (let offset = .2; offset < w - .14; offset += .07) {
+    const a = iso(x + offset, y + .13), b = iso(x + offset, y + d - .14);
+    line([[a.x, a.y], [b.x, b.y]], '#d7ba9790', .7);
+  }
+  box(x - .07, y + d - .03, w + .14, .13, -2, 4, ['#f1ca8c', '#b18b73', theme.trim]);
+  const at = iso(x + w / 2, y + d + .35, -2);
+  const root = iso(x + w / 2, y + d + .60, -2);
+  const sides = [iso(x + w / 2 - .15, y + d + .52, -2), iso(x + w / 2 + .15, y + d + .52, -2)];
+  line([[root.x, root.y], [at.x, at.y]], theme.trim, 2);
+  line([[sides[0].x, sides[0].y], [at.x, at.y], [sides[1].x, sides[1].y]], theme.trim, 2);
+}
+
 function drawCatBed() {
-  const p = iso(CAT_STOPS[0].x, CAT_STOPS[0].y);
+  const { x, y, w, d } = FURNITURE.catBed;
+  const p = iso(x + w / 2, y + d / 2);
   ellipse(p.x + 1, p.y + 3, 20, 8.2, '#251e2d6e');
   ellipse(p.x, p.y + 1, 19, 8, '#81584c', '#4b3e46');
   ellipse(p.x, p.y - 2, 19, 8, '#c38a61', '#e0b07e');
@@ -542,8 +552,6 @@ function drawRoomBase(theme) {
   drawFloor(theme);
   drawWindow(theme);
   drawWallDetails(theme);
-  drawRug(theme);
-  drawCatBed();
 }
 
 function drawPlant(x, y, size = 1) {
@@ -594,16 +602,18 @@ function drawSteam(x, y, time, count = 2) {
 }
 
 function drawCoffeeBar(time, brewing) {
-  const p = iso(.65, 6.04);
+  const { x, y, w, d } = FURNITURE.counter;
+  const p = iso(x + w / 2, y + d / 2);
   glow(p.x, p.y + 12, 51, 21, '#231c30ac');
-  box(.19, 5.38, .91, 1.35, 0, 24, ['#5a847e', '#255357', '#35696c']);
-  box(.14, 5.33, 1.02, 1.46, 24, 4, ['#e7d4b9', '#a68a7f', '#c1a695']);
-  for (const x of [.26, .66]) {
-    polygon([iso(x, 6.74, 20), iso(x + .36, 6.74, 20), iso(x + .36, 6.74, 4), iso(x, 6.74, 4)], '#38636a', '#203945');
-    const pull = iso(x + .18, 6.74, 16);
+  box(x + .04, y + .05, w - .08, d - .1, 0, 24, ['#5a847e', '#255357', '#35696c']);
+  box(x, y, w, d, 24, 4, ['#e7d4b9', '#a68a7f', '#c1a695']);
+  for (const inset of [.12, .57]) {
+    const z = y + d - .05;
+    polygon([iso(x + inset, z, 20), iso(x + inset + .36, z, 20), iso(x + inset + .36, z, 4), iso(x + inset, z, 4)], '#38636a', '#203945');
+    const pull = iso(x + inset + .18, z, 16);
     line([[pull.x - 3, pull.y - 1.3], [pull.x + 3, pull.y + 1.3]], '#ebc594', 1.6);
   }
-  const m = iso(.38, 6.18, 28);
+  const m = iso(x + .57, y + .42, 28);
   ellipse(m.x + 2, m.y, 17, 5, '#64504969');
   rect(m.x - 14, m.y - 31, 30, 31, 5, gradient(m.x - 14, m.y - 31, m.x + 16, m.y, ['#dc8c73', '#944a4d', '#512f44']), '#623845');
   rect(m.x - 13, m.y - 29, 27, 7, 3, '#ce8370');
@@ -618,14 +628,15 @@ function drawCoffeeBar(time, brewing) {
   }
   drawMug(m.x, m.y - 7, '#f9dbc0', .76);
   drawSteam(m.x - 2, m.y - 12, time);
-  const tray = iso(.67, 5.67, 28);
-  ellipse(tray.x, tray.y, 10, 5, '#9a7467', '#89695f');
-  drawMug(tray.x - 3, tray.y - 2, '#bdcfb5', .69);
-  drawMug(tray.x + 4, tray.y, '#f8d695', .66);
+  const sink = iso(x + .57, y + 1.05, 28);
+  ellipse(sink.x, sink.y, 16, 8, '#cbd6cb', '#786e74');
+  ellipse(sink.x, sink.y + .5, 11.5, 5.1, '#5c7881', '#d4dbce');
+  ellipse(sink.x + 1, sink.y + 1, 2, 1, '#e2e2d1');
+  line([[sink.x + 9, sink.y - 5], [sink.x + 9, sink.y - 15], [sink.x + 4, sink.y - 16], [sink.x + 2, sink.y - 12]], '#eaeadc', 2.4);
 }
 
 function drawCouch(theme) {
-  const x = 2.19, y = 5.52, w = 2.48, d = .86;
+  const { x, y, w, d } = FURNITURE.couch;
   const p = iso(x + w / 2, y + d / 2);
   const [light, dark, mid] = theme.upholstery;
   glow(p.x, p.y + 10, 68, 21, '#231b2caa');
@@ -638,10 +649,10 @@ function drawCouch(theme) {
   box(x + w - .19, y - .04, .19, d + .07, 16, 11, [light, dark, mid]);
   const a = iso(x + .12, y + d + .041, 37), b = iso(x + w - .11, y + d + .041, 37);
   line([[a.x, a.y], [b.x, b.y]], '#e3d9ae91', .85);
-  for (let i = 0; i < 3; i++) {
-    const sx = x + .21 + i * .70;
-    box(sx, y + .04, .66, .54, 17, 4, [light, mid, dark]);
-    const seam = iso(sx + .33, y + d + .045, 29);
+  for (let i = 0; i < 2; i++) {
+    const sx = x + .21 + i * .81;
+    box(sx, y + .04, .77, .54, 17, 4, [light, mid, dark]);
+    const seam = iso(sx + .38, y + d + .045, 29);
     ellipse(seam.x, seam.y, 1.25, .9, dark);
   }
   const cushion = iso(x + .39, y + d - .20, 33);
@@ -653,17 +664,18 @@ function drawCouch(theme) {
   ctx.restore();
 }
 
-function drawStool() {
-  const p = iso(5.2, 5.6);
+function drawStool({ x, y }, meeting = false) {
+  const p = iso(x, y);
   glow(p.x, p.y + 2, 21, 8, '#30233d9f');
-  rect(p.x - 13, p.y - 12, 26, 11, 5, gradient(p.x - 13, p.y, p.x + 13, p.y, ['#60465e', '#a87580', '#754c66']));
-  ellipse(p.x, p.y - 12, 13, 6, '#bd918e', '#754f64');
+  rect(p.x - 13, p.y - 12, 26, 11, 5, gradient(p.x - 13, p.y, p.x + 13, p.y, meeting ? ['#5e5d4c', '#b4946b', '#726449'] : ['#60465e', '#a87580', '#754c66']));
+  ellipse(p.x, p.y - 12, 13, 6, meeting ? '#e1be8c' : '#bd918e', '#754f64');
   ellipse(p.x, p.y - 12, 9.7, 4.2, '#0000', '#edd3a885');
   ellipse(p.x, p.y - 12, 2, 1.2, '#8c656e');
 }
 
 function drawSideTable() {
-  const p = iso(4.65, 6.34);
+  const { x, y, w, d } = FURNITURE.sideTable;
+  const p = iso(x + w / 2, y + d / 2);
   glow(p.x, p.y + 2, 22, 8, '#613b4bbb');
   for (const x of [-10, 4, 12]) line([[p.x + x, p.y - 9], [p.x + x * .84, p.y]], '#6f4947', 2.8);
   ellipse(p.x, p.y - 11, 18, 8.5, '#85594e');
@@ -675,8 +687,47 @@ function drawSideTable() {
 }
 
 
-function deskSeat(desk) {
-  return { x: desk.x + .36, y: desk.y + .56, pose: 'chair' };
+function drawHuddleBoard(theme) {
+  const { x, y, w, d } = FURNITURE.board;
+  const feet = ['#dcbc99', '#72554f', '#9c735d'];
+  box(x + .13, y, .12, d, 0, 48, feet);
+  box(x + w - .25, y, .12, d, 0, 48, feet);
+  const a = iso(x, y + d, 67);
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.transform(1, SLOPE, 0, 1, 0, 0);
+  const width = w * HALF_TILE_W;
+  rect(0, 0, width, 45, 2, theme.trim, '#354b54');
+  rect(3, 3, width - 6, 39, 1, '#ecf2da', '#b0b19d');
+  rect(10, 10, 23, 10, 1.5, '#d6e6bf', '#649282');
+  rect(45, 10, 23, 10, 1.5, '#f4db9d', '#ba8564');
+  rect(34, 27, 23, 10, 1.5, '#dfc1c0', '#ad7882');
+  line([[33, 15], [45, 15], [43, 13]], '#6a8b7d', 1.5);
+  line([[26, 20], [26, 32], [34, 32]], '#6a8b7d', 1.5);
+  line([[58, 20], [58, 32]], '#bb8675', 1.5);
+  rect(24, 42, 40, 3, 1, '#b28b72');
+  rect(48, 40, 11, 2, 1, '#6b958a');
+  ctx.restore();
+}
+
+function drawHuddleTable(theme) {
+  const { x, y, w, d } = FURNITURE.huddleTable;
+  box(x + .2, y + .25, w - .4, d - .5, 0, 19, ['#725b55', '#5b484c', '#86655a']);
+  box(x, y, w, d, 19, 4, [theme.wood[4], '#80534b', '#a67863']);
+  plane(x + .22, y + .32, .44, .37, '#f2e3c6', '#988273', 23.5);
+  plane(x + .44, y + .66, .40, .35, '#8c9d9a', '#536d75', 23.5);
+  const cup = iso(x + .24, y + 1.06, 23.5);
+  drawMug(cup.x, cup.y, '#f4d59f', .72);
+}
+
+function drawDivider(theme) {
+  const { x, y, w, d } = FURNITURE.divider;
+  box(x, y, w, d, 0, 20, [theme.trim, theme.panels[1], theme.edge[0]]);
+  box(x, y, w, d, 20, 2, ['#dfbf94', '#ab8772', '#9a7765']);
+  for (let offset = .15; offset < w; offset += .21) {
+    const a = iso(x + offset, y + d, 18), b = iso(x + offset, y + d, 1);
+    line([[a.x, a.y], [b.x, b.y]], '#ead0b478', 1);
+  }
 }
 
 function drawChair(pos, occupied) {
@@ -696,13 +747,19 @@ function drawDesk(desk, activity, time, index, theme) {
   const active = Boolean(activity);
   const { x, y } = desk;
   const p = iso(x, y);
+  ctx.save();
+  if (desk.facing === 'x') {
+    ctx.translate(p.x * 2, 0);
+    ctx.scale(-1, 1);
+  }
   glow(p.x + 4, p.y + 5, 48, 19, '#291d33a0');
   for (const [dx, dy] of [[-.57, -.35], [.5, -.35], [-.57, .28], [.5, .28]]) {
     box(x + dx, y + dy, .1, .09, 0, 26, ['#bcb299', '#45556a', '#303b53']);
     box(x + dx, y + dy, .1, .09, 0, 4, ['#d6ac7e', '#8c6c60', '#6d5152']);
   }
   const desktop = gradient(p.x - 38, p.y - 47, p.x + 35, p.y - 16, ['#ffe0ae', theme.wood[4], '#e5b081']);
-  box(x - .63, y - .41, 1.29, .83, 24, 4, [desktop, '#835547', '#b98064']);
+  const { w, d } = desk.top;
+  box(x - .63, y - .41, desk.facing === 'y' ? w : d, desk.facing === 'y' ? d : w, 24, 4, [desktop, '#835547', '#b98064']);
   const mat = iso(x + .08, y + .20, 28);
   plane(x - .2, y + .045, .57, .34, '#445266', '#756268', 28);
   glow(mat.x + 5, mat.y, 28, 11, theme.spill);
@@ -710,9 +767,9 @@ function drawDesk(desk, activity, time, index, theme) {
   const edge = iso(x + .56, y + .35, 28);
   line([[accent.x, accent.y], [edge.x, edge.y]], '#fff0bc', 1.1);
 
-  const monitor = iso(x - .17, y - .07, 28);
+  const monitor = iso(x, y - .11, 28);
   const lamp = iso(x + .46, y - .28, 28);
-  const k = iso(x + .15, y + .21, 28);
+  const k = iso(x, y + .26, 28);
   ellipse(lamp.x, lamp.y, 6.3, 2.8, '#a07a66', '#74646b');
   line([[lamp.x, lamp.y - 2], [lamp.x, lamp.y - 18], [lamp.x - 5, lamp.y - 24]], '#544c60', 2.8);
   line([[lamp.x - .65, lamp.y - 3], [lamp.x - .65, lamp.y - 18]], '#e2b789', 1);
@@ -751,7 +808,7 @@ function drawDesk(desk, activity, time, index, theme) {
   ellipse(32, 19, 1.2, 1.2, active ? '#5eab88' : '#9b777e');
   ctx.restore();
 
-  if (!active) {
+  {
     ctx.save();
     ctx.translate(k.x, k.y);
     ctx.transform(1, .25, -.75, .5, 0, 0);
@@ -773,6 +830,7 @@ function drawDesk(desk, activity, time, index, theme) {
     ellipse(plant.x - 2.3, plant.y - 7, 1.65, 2.7, '#8db591', undefined, -.4);
     ellipse(plant.x + .4, plant.y - 11, 1.25, 1.1, '#f4a7a4');
   }
+  ctx.restore();
 }
 
 function palette(agent) {
@@ -788,7 +846,7 @@ function drawCharacter(placement, time) {
   const { agent, actor } = placement;
   const p = iso(actor.x, actor.y);
   const pal = palette(agent);
-  const pose = actor.walking ? 'walk' : actor.target.pose;
+  const pose = actor.walking ? 'walk' : actor.slot?.pose || 'stand';
   const atDesk = pose === 'chair';
   const typing = atDesk && placement.activity === 'code';
   const reading = atDesk && placement.activity === 'read';
@@ -796,12 +854,12 @@ function drawCharacter(placement, time) {
   const asleep = pose === 'couch' && (time + placement.index * 1.5) % 8 > 3;
   const drinking = pose === 'coffee';
   const brewing = pose === 'brew';
-  const atBoard = pose === 'board';
-  const seated = atDesk || pose === 'couch';
+  const huddle = pose === 'huddle';
+  const seated = atDesk || huddle || pose === 'couch' || pose === 'stool';
   const phase = time * 12 + placement.index;
   const step = pose === 'walk' ? Math.sin(phase) : 0;
   const bob = pose === 'walk' ? Math.abs(step) * 2 : Math.sin(time * 2.1 + placement.index) * .7;
-  const seatLift = pose === 'couch' ? 6 : 0;
+  const seatLift = pose === 'couch' ? 6 : huddle || pose === 'stool' ? 3 : 0;
   const x = p.x;
   const y = p.y - seatLift - bob;
 
@@ -812,6 +870,11 @@ function drawCharacter(placement, time) {
   }
   glow(p.x, p.y + 1, 23, 9, '#2823369b');
   if (atDesk) drawChair(actor, true);
+  ctx.save();
+  if ((atDesk && DESKS[placement.index].facing === 'y') || (!seated && actor.direction > 0)) {
+    ctx.translate(x * 2, 0);
+    ctx.scale(-1, 1);
+  }
   for (const sign of [-1, 1]) {
     const footX = x + sign * 6 + step * 2.8 * sign - (typing ? 3 : 0);
     const footY = y + sign * step * 3 - (seated ? 2 : 0);
@@ -829,20 +892,12 @@ function drawCharacter(placement, time) {
   polygon([{ x: x - 6, y: shoulder - 3 }, { x: x + 6, y: shoulder - 3 }, { x, y: shoulder + 5.5 }], pal.trim, pal.shade, .6);
   rect(x + 5, shoulder + 4, 4.4, 3.1, .65, '#f8dfb0', pal.shade);
 
-  if (typing) {
-    ctx.save();
-    ctx.translate(x - 3, shoulder + 8);
-    ctx.transform(1, .14, -.44, 1, 0, 0);
-    rect(-12, -2, 24, 7, 1.6, '#ede2d1', '#836a67');
-    for (let i = -9; i <= 9; i += 3) line([[i, 0], [i, 1.8]], '#a38785', .85);
-    ctx.restore();
-  }
   for (const sign of [-1, 1]) {
     const lift = typing ? Math.sin(phase * 1.65 + sign * 1.8) * 2.25 : step * sign * 2;
-    const gesturing = brewing ? sign === -1 : sign === 1 && (atBoard || supervising);
+    const gesturing = brewing ? sign === -1 : sign === 1 && (huddle || supervising);
     const raiseMug = drinking && sign === 1 ? Math.max(0, Math.sin(time * 1.6)) * 5 : 0;
-    const handX = typing || reading ? x - 3 + sign * 6 : x + sign * (gesturing ? 17 : 13);
-    const handY = shoulder + (typing || reading ? 6 : gesturing ? 2 - Math.sin(time * 3) * 4 : 10) + lift - raiseMug;
+    const handX = typing ? x - 14 + sign * 6 : reading ? x - 3 + sign * 6 : x + sign * (gesturing ? 17 : 13);
+    const handY = shoulder + (typing ? 1 : reading ? 6 : gesturing ? 2 - Math.sin(time * 3) * 4 : 10) + lift - raiseMug;
     line([[x + sign * 10, shoulder + 1], [handX, handY]], pal.shade, 7.4);
     line([[x + sign * 10, shoulder], [handX, handY - 1]], pal.coat, 5.7);
     ellipse(handX, handY, 3.4, 2.7, pal.skin, '#a4706255');
@@ -878,7 +933,7 @@ function drawCharacter(placement, time) {
 
   const eyesClosed = asleep || (time + placement.index * .86) % 4.9 > 4.73;
   for (const sign of [-1, 1]) {
-    const eyeX = x + sign * 4.75;
+    const eyeX = x + sign * 4.75 - (atDesk || actor.walking ? 1.8 : 0);
     if (eyesClosed) {
       line([[eyeX - 1.9, head + .4], [eyeX, head + 1.2], [eyeX + 1.9, head + .4]], pal.eye, 1.2);
     } else {
@@ -905,6 +960,7 @@ function drawCharacter(placement, time) {
     ellipse(x + 10, head - 7, 2.9, 2.9, '#ffe2a6');
     line([[x + 10, head - 11], [x + 10, head - 3]], '#fff0ca', .85);
   }
+  ctx.restore();
 
   if (asleep) {
     const lift = Math.sin(time * 1.55 + placement.index) * 2.5;
@@ -916,8 +972,8 @@ function drawCharacter(placement, time) {
     ctx.fillText('zZz', x + 11, head - 11 + lift);
   }
   if (typing) drawCodeParticles(x, shoulder, time, placement.index);
-  if (reading || supervising || atBoard || brewing) {
-    const icon = reading ? '🔎' : supervising ? '👀' : atBoard ? '📋' : '☕';
+  if (reading || supervising || huddle || brewing) {
+    const icon = reading ? '🔎' : supervising ? '👀' : huddle ? '📋' : '☕';
     const iconY = head - 18 + Math.sin(time * 3) * 1.5;
     ellipse(x + 18, iconY, 10, 9, '#ffeedc', '#a77d79');
     ctx.font = '11px system-ui, "Segoe UI Emoji", sans-serif';
@@ -947,7 +1003,7 @@ function drawCodeParticles(x, y, time, index) {
 
 function drawCat(now, time) {
   const p = iso(cat.x, cat.y);
-  const curled = !cat.walking && cat.target.pose === 'curl';
+  const curled = cat.slot?.pose === 'curl';
   const gait = cat.walking ? Math.sin(time * 18) : 0;
   const reacting = now - cat.reactedAt < 1500;
   const fur = '#de965d';
@@ -1040,62 +1096,88 @@ function drawLinks(time, packets) {
   }
 }
 
-function routeTo(actor, target, points, now, speed) {
-  const route = [{ x: actor.x, y: actor.y }, ...points, target];
-  let distance = 0;
-  const stops = route.map((point, i) => {
-    if (i) distance += Math.hypot(point.x - route[i - 1].x, point.y - route[i - 1].y);
-    return distance;
+function walker(slot) {
+  return { x: slot.x, y: slot.y, slot, goal: slot, direction: -1, walking: false };
+}
+
+function stationaryObstacles(actor, crowd) {
+  return crowd.filter((other) => other !== actor && !other.walking).map((other) => {
+    const radius = other === cat ? .10 : .16;
+    return { x: other.x - radius, y: other.y - radius, w: radius * 2, d: radius * 2 };
   });
-  Object.assign(actor, { target, route, stops, distance, start: now, duration: Math.max(260, distance / speed * 1000) });
 }
 
-function aisleFor(target, desk) {
-  if (target.pose === 'chair') return desk.y + 1.06;
-  return target.pose === 'board' ? target.y : LOUNGE_AISLE;
+function settle(actor, slot) {
+  Object.assign(actor, { x: slot.x, y: slot.y, slot, route: null, departure: null, walking: false });
 }
 
-function moveActor(actor, target, desk, now) {
-  if (actor.target === target) return;
-  // If work resumes mid-walk, finish that leg before changing places.
-  if (actor.route) return;
-  const startAisle = aisleFor(actor.target, desk);
-  const endAisle = aisleFor(target, desk);
-  const points = startAisle === endAisle
-    ? [{ x: actor.x, y: startAisle }, { x: target.x, y: endAisle }]
-    : [{ x: actor.x, y: startAisle }, { x: AISLE_X, y: startAisle },
-      { x: AISLE_X, y: endAisle }, { x: target.x, y: endAisle }];
-  routeTo(actor, target, points, now, 2.65);
-}
-
-function stepActor(actor, now) {
-  const progress = actor.route ? Math.max(0, Math.min(1, (now - actor.start) / actor.duration)) : 1;
-  actor.walking = progress < 1 && !reducedMotion.matches && actor.distance > 0;
-  if (!actor.walking) {
-    actor.x = actor.target.x;
-    actor.y = actor.target.y;
-    actor.route = null;
+function stepWalker(actor, now, delta, crowd, speed, clearance) {
+  const { goal } = actor;
+  if (actor.slot === goal) return;
+  if (reducedMotion.matches) {
+    settle(actor, goal);
     return;
   }
-  const t = (.72 * progress + .28 * progress * progress * (3 - 2 * progress)) * actor.distance;
-  const i = actor.stops.findIndex((stop, index) => index > 0 && stop > t);
-  if (i < 1) return;
-  const u = (t - actor.stops[i - 1]) / (actor.stops[i] - actor.stops[i - 1]);
-  const a = actor.route[i - 1];
-  const b = actor.route[i];
-  actor.x = a.x + (b.x - a.x) * u;
-  actor.y = a.y + (b.y - a.y) * u;
-  if (Math.abs((b.x - b.y) - (a.x - a.y)) > .01) actor.direction = Math.sign(b.x - b.y - a.x + a.y);
+  const obstacles = stationaryObstacles(actor, crowd);
+  if (!actor.route || actor.routeGoal !== goal) {
+    if (actor.routeGoal === goal && now < actor.retryAt) return;
+    actor.departure = [actor.slot, actor.routeGoal, actor.departure].find((slot) => onApproach(actor, slot));
+    actor.route = planRoute(actor, actor.departure, goal, obstacles, clearance);
+    actor.routeGoal = goal;
+    actor.walking = Boolean(actor.route?.length);
+    if (!actor.route) {
+      actor.retryAt = now + 280;
+      return;
+    }
+    if (!actor.route.length) {
+      settle(actor, goal);
+      return;
+    }
+    actor.slot = null;
+    actor.retryAt = 0;
+  }
+
+  let distanceLeft = delta * speed;
+  while (distanceLeft > 0 && actor.route.length) {
+    const point = actor.route[0];
+    const dx = point.x - actor.x, dy = point.y - actor.y;
+    const distance = Math.hypot(dx, dy);
+    const ratio = distance <= distanceLeft ? 1 : distanceLeft / distance;
+    const next = ratio === 1 ? point : { x: actor.x + dx * ratio, y: actor.y + dy * ratio };
+    if (!clearWalkStep(actor, next, clearance, obstacles, actor.departure, goal)) {
+      actor.route = null;
+      actor.walking = false;
+      actor.retryAt = now + 120;
+      return;
+    }
+    actor.x = next.x;
+    actor.y = next.y;
+    if (Math.abs(dx - dy) > .01) actor.direction = Math.sign(dx - dy);
+    if (ratio === 1) actor.route.shift();
+    distanceLeft -= distance;
+  }
+  if (!actor.route.length) settle(actor, goal);
 }
 
-function stepCat(now) {
-  if (reducedMotion.matches) return;
-  const moving = Boolean(cat.route);
-  stepActor(cat, now);
-  if (moving && !cat.route) cat.restUntil = Math.max(cat.restUntil, now + (cat.target.pose === 'curl' ? 5100 : 650));
-  if (!cat.route && now >= cat.restUntil) {
-    routeTo(cat, CAT_STOPS[cat.nextStop], [], now, 1.1);
+function stepCat(now, delta, crowd) {
+  if (reducedMotion.matches) {
+    if (cat.slot !== CAT_STOPS[0] || cat.goal !== CAT_STOPS[0]) {
+      settle(cat, CAT_STOPS[0]);
+      cat.goal = cat.slot;
+      cat.nextStop = 1;
+      cat.restUntil = now + 3000;
+    }
+    return;
+  }
+  if (cat.slot === cat.goal && now >= cat.restUntil) {
+    cat.goal = CAT_STOPS[cat.nextStop];
     cat.nextStop = (cat.nextStop + 1) % CAT_STOPS.length;
+  }
+  if (cat.slot !== cat.goal) {
+    stepWalker(cat, now, delta, crowd, 1.25, CAT_CLEARANCE);
+    if (cat.slot === cat.goal) {
+      cat.restUntil = Math.max(cat.restUntil, now + (cat.slot.pose === 'curl' ? 5100 : 900));
+    }
   }
 }
 
@@ -1112,7 +1194,7 @@ function syncCanvasSize() {
   return true;
 }
 
-function render(now) {
+function render(now, delta) {
   if (!syncCanvasSize()) return;
   const time = reducedMotion.matches ? 0 : now / 1000;
   const theme = THEMES[themeIndex];
@@ -1132,32 +1214,44 @@ function render(now) {
   ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.lineJoin = ctx.lineCap = 'round';
   if (theme.id === 'rain') drawRain(time);
-  stepCat(now);
-  for (const { actor, desk, index, working } of placements) {
-    stepActor(actor, now);
-    const target = working ? desk : restStop(index, now);
-    moveActor(actor, target, DESKS[index], now);
-    if (actor.route) stepActor(actor, now);
-  }
-  const brewing = placements.some(({ actor }) => !actor.walking && actor.target.pose === 'brew');
+  const people = placements.map(({ actor }) => actor);
+  const crowd = [...people, cat];
+  for (const actor of people) stepWalker(actor, now, delta, crowd, 2.5, WALK_CLEARANCE);
+  stepCat(now, delta, crowd);
+  const brewing = people.some(({ slot }) => slot?.pose === 'brew');
   drawLinks(time, false);
 
+  const center = ({ x, y, w, d }) => ({ x: x + w / 2, y: y + d / 2 });
+  const prop = (footprint, draw) => {
+    const { x, y } = center(footprint);
+    return { depth: x + y, draw };
+  };
   const furniture = [
-    { depth: 1.1, draw: () => drawPlant(.58, .55, .84) },
-    { depth: 6.55, draw: () => drawCoffeeBar(time, brewing) },
-    { depth: 7.09, draw: () => drawPlant(6.5, .59, 1.06) },
-    { depth: 8.04, draw: () => drawCouch(theme) },
-    { depth: 10.35, draw: drawStool },
+    ...FURNITURE.planters.map((footprint, i) => prop(footprint, () => {
+      const { x, y } = center(footprint);
+      drawPlant(x, y, [.78, .86, .96][i]);
+    })),
+    prop(FURNITURE.counter, () => drawCoffeeBar(time, brewing)),
+    { depth: FURNITURE.couch.x + FURNITURE.couch.y + .55, draw: () => drawCouch(theme) },
+    { depth: REST.stool.x + REST.stool.y - .02, draw: () => drawStool(REST.stool) },
+    prop(FURNITURE.catBed, drawCatBed),
     { depth: cat.x + cat.y + .03, draw: () => drawCat(now, time) },
-    { depth: 11, draw: drawSideTable },
-    { depth: 12.87, draw: () => drawPlant(6.32, 6.55, .98) },
+    prop(FURNITURE.sideTable, drawSideTable),
+    prop(FURNITURE.divider, () => drawDivider(theme)),
+    prop(FURNITURE.board, () => drawHuddleBoard(theme)),
+    prop(FURNITURE.huddleTable, () => drawHuddleTable(theme)),
+    ...HUDDLE_SLOTS.map((slot) => ({ depth: slot.x + slot.y - .02, draw: () => drawStool(slot, true) })),
+    ...[FURNITURE.entryLeft, FURNITURE.entryRight].map((footprint) => prop(footprint, () => {
+      const { x, y, w, d } = footprint;
+      box(x, y, w, d, 0, 24, [theme.cap, theme.panels[1], theme.edge[2]]);
+      box(x, y, w, d, 24, 3, [theme.trim, '#b89075', '#84645d']);
+    })),
   ];
   DESKS.forEach((desk, index) => {
-    const seated = placements.find((placement) => placement.index === index &&
-      !placement.actor.walking && placement.actor.target.pose === 'chair');
+    const seated = placements.find(({ actor }) => actor.slot === desk.seat);
     furniture.push({ depth: desk.x + desk.y, draw: () => drawDesk(desk, seated?.activity, time, index, theme) });
     if (!seated) {
-      const seat = deskSeat(desk);
+      const { seat } = desk;
       furniture.push({ depth: seat.x + seat.y, draw: () => drawChair(seat, false) });
     }
   });
@@ -1175,8 +1269,10 @@ function render(now) {
 function frame(now) {
   // Cap to roughly 60 fps on high refresh rate displays without accumulating drift.
   if (now - lastFrame >= 1000 / 63) {
+    const delta = Math.min(.075, (now - lastFrame) / 1000);
     lastFrame = now;
-    render(now);
+    if (demoMode && demoMoment(now) !== demoPhase) syncUi();
+    render(now, delta);
   }
   requestAnimationFrame(frame);
 }
@@ -1186,10 +1282,20 @@ const DEMO_AGENTS = [
   { id: 'demo-1', agent: 'antigravity', role: 'orchestrator', status: 'working', activity: 'supervise', title: '두 워커의 진행을 보고 있어요.' },
   { id: 'demo-2', agent: 'codex', role: 'worker', status: 'working', title: '일정 화면 코드를 작성하고 테스트 중이에요.' },
   { id: 'demo-3', agent: 'claude', role: 'worker', status: 'working', title: '참고 문서를 열람하고 조사하고 있어요.' },
-  { id: 'demo-4', agent: 'codex', role: 'agent', status: 'done', title: '리뷰를 마치고 잠시 쉬고 있어요.' },
-  { id: 'demo-5', agent: 'claude', role: 'agent', status: 'idle', title: '다음 작업을 기다리고 있어요.' },
-  { id: 'demo-6', agent: 'codex', role: 'agent', status: 'idle', title: '잠깐 라운지에 들렀어요.' },
+  { id: 'demo-4', agent: 'codex', role: 'agent', status: 'done', title: '리뷰를 마치고 커피를 내려요.', place: REST.brew },
+  { id: 'demo-5', agent: 'claude', role: 'agent', status: 'idle', title: '다음 작업을 기다리고 있어요.', place: REST.stool },
+  { id: 'demo-6', agent: 'codex', role: 'agent', status: 'idle', title: '라운지에서 잠깐 쉬어요.', place: REST.sofaRight },
 ].map((agent) => ({ ...agent, repo: '데모 오피스', workspace: 'demo' }));
+const DEMO_EVENTS = [
+  [650, 3, { title: '커피를 들고 소파로 가요.', place: REST.sofaLeft }],
+  [1300, 0, { title: '회의 공간에서 조사 내용을 함께 볼 준비를 해요.', place: HUDDLE_SLOTS[0] }],
+  [2120, 2, { title: '회의 공간으로 이동해 조사 내용을 공유해요.', place: HUDDLE_SLOTS[1] }],
+  [4200, 1, { status: 'done', title: '테스트를 마치고 커피를 마시러 가요.', place: REST.brew }],
+  [5300, 1, { status: 'working', title: '추가 테스트를 위해 책상으로 돌아가요.', place: null }],
+  [11300, 0, { title: '공유를 마치고 자리에서 팀 진행을 확인해요.', place: null }],
+  [12200, 2, { title: '공유한 내용을 자리에서 정리하고 있어요.', place: null }],
+  [16200, 1, { status: 'done', title: '추가 테스트를 마치고 커피를 내려요.', place: REST.brew }],
+];
 const DEMO_LINKS = ['demo-2', 'demo-3'].map((to) => ({ from: 'demo-1', to, active: true }));
 const DEMO_RUNS = [{ id: 'demo-run', objective: '팀 일정 화면 만들기' }];
 
@@ -1198,18 +1304,24 @@ let speechDirty = true;
 let inspectorKey = '';
 let runsKey = '';
 
+function demoMoment(now) {
+  const elapsed = Math.max(0, now - demoStartedAt) % 23500;
+  return DEMO_EVENTS.findLastIndex(([at]) => elapsed >= at);
+}
+
 function effectiveAgents() {
-  return demoMode ? DEMO_AGENTS : state.agents;
+  if (!demoMode) return state.agents;
+  demoPhase = demoMoment(performance.now());
+  const agents = [...DEMO_AGENTS];
+  for (let i = 0; i <= demoPhase; i++) {
+    const [, agentIndex, update] = DEMO_EVENTS[i];
+    agents[agentIndex] = { ...agents[agentIndex], ...update };
+  }
+  return agents;
 }
 
 function effectiveLinks() {
   return demoMode ? DEMO_LINKS : state.activeLinks;
-}
-
-function restStop(index, now) {
-  if (reducedMotion.matches) return REST_STOPS[index];
-  const phase = Math.max(0, Math.floor((now - roomEnteredAt - index * 170) / REST_DWELL));
-  return REST_STOPS[(index + phase) % REST_STOPS.length];
 }
 
 function workActivity(agent, supervising) {
@@ -1259,16 +1371,11 @@ function createActor(agent, target) {
   speech.className = 'speech';
   speech.setAttribute('aria-hidden', 'true');
   speech.appendChild(document.createElement('span'));
-  return { ...target, target, walking: false, name, speech };
+  return { ...walker(target), name, speech };
 }
 
 function syncScene(agents) {
   const roomKey = (demoMode ? 'demo' : 'live') + currentRoom;
-  if (roomKey !== sceneRoom) {
-    sceneRoom = roomKey;
-    roomEnteredAt = performance.now();
-  }
-  const now = performance.now();
   const stageLinks = effectiveLinks();
   const workingIds = new Set(agents.filter((agent) => agent.status === 'working').map((agent) => agent.id));
   const supervising = new Set(stageLinks.filter((link) => link.active && workingIds.has(link.to)).map((link) => link.from));
@@ -1276,16 +1383,33 @@ function syncScene(agents) {
   const onStage = agents.slice(first, first + DESKS.length);
   const present = new Set(onStage.map((agent) => agent.id));
   for (const [id, actor] of actors) {
-    if (present.has(id)) continue;
+    if (roomKey === sceneRoom && present.has(id)) continue;
     actor.name.remove();
     actor.speech.remove();
     actors.delete(id);
   }
-
-  placements = onStage.map((agent, index) => {
-    const desk = DESK_SEATS[index];
+  sceneRoom = roomKey;
+  const desks = assignSlots(onStage.map(({ id }) => ({
+    id, current: actors.get(id)?.desk, choices: DESKS,
+  })));
+  const requests = onStage.map((agent) => {
+    const desk = desks.get(agent.id);
+    const index = DESKS.indexOf(desk);
+    const deskSlot = desk.seat;
     const working = agent.status === 'working';
-    const target = working ? desk : restStop(index, now);
+    const rest = [...REST_SLOTS.slice(index), ...REST_SLOTS.slice(0, index)];
+    const preferred = agent.place || (working ? deskSlot : null);
+    const fallback = working ? [...HUDDLE_SLOTS, deskSlot] : rest;
+    const choices = preferred === deskSlot ? [deskSlot] : preferred ? [preferred, ...fallback] : rest;
+    const actor = actors.get(agent.id);
+    const current = actor?.preferred === preferred ? actor.goal : null;
+    return { id: agent.id, agent, desk, index, choices, current, preferred };
+  });
+  const destinations = assignSlots(requests);
+
+  placements = requests.map(({ agent, index, desk, preferred }) => {
+    const target = destinations.get(agent.id);
+    const working = agent.status === 'working';
     const activity = working ? workActivity(agent, supervising.has(agent.id)) : null;
     let actor = actors.get(agent.id);
     if (!actor) {
@@ -1293,6 +1417,7 @@ function syncScene(agents) {
       actors.set(agent.id, actor);
       labels.append(actor.name, actor.speech);
     }
+    Object.assign(actor, { goal: target, preferred, desk });
     const selected = agent.id === selectedId;
     const label = agentLabel(agent);
     setText(actor.name, label);
@@ -1301,18 +1426,13 @@ function syncScene(agents) {
     actor.name.style.setProperty('--agent-color', palette(agent).trim);
     setText(actor.speech.firstElementChild, privacyMode ? '' : shortMessage(agent));
     actor.speech.classList.toggle('selected', selected);
-    return { agent, index, actor, desk, working, activity, selected, wantsBubble: !privacyMode && (working || selected) };
+    return { agent, index, actor, activity, selected, wantsBubble: !privacyMode && (working || selected) };
   });
 
   const positions = new Map(placements.map(({ agent, actor }) => [agent.id, actor]));
   links = stageLinks
     .filter((link) => positions.has(link.from) && (positions.has(link.to) || link.active))
     .map((link) => ({ from: positions.get(link.from), to: positions.get(link.to), active: link.active }));
-  for (const { actor, activity } of placements) {
-    if (activity === 'supervise' && !links.some((link) => link.from === actor && link.active)) {
-      links.push({ from: actor, active: true });
-    }
-  }
   speechDirty = true;
 }
 
@@ -1352,8 +1472,8 @@ function placeLabels() {
     const options = [
       [center, y], [center - w * .42, y + 4], [center + w * .42, y + 4],
       [center, y + row], [center - w * .52, y + row], [center + w * .52, y + row],
-      [center, y + row * 2], [center - w * .65, y + row * 2], [center + w * .65, y + row * 2],
       [center - w * 1.05, y + row], [center + w * 1.05, y + row],
+      [center, y + row * 2], [center - w * .65, y + row * 2], [center + w * .65, y + row * 2],
     ];
     const boxes = options.map(([x, top]) => ({ x: keepInside(x, w, cssWidth), y: keepInside(top, h, cssHeight), w, h }));
     const position = boxes.find((box) => !blockers.some((other) => inside(box, other)));
@@ -1530,7 +1650,13 @@ function hitTest(event) {
   const bounds = canvas.getBoundingClientRect();
   const x = (event.clientX - bounds.left) * WIDTH / bounds.width;
   const y = (event.clientY - bounds.top) * HEIGHT / bounds.height;
-  return hitboxes.findLast((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  const exact = hitboxes.findLast((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  if (exact || (!coarsePointer.matches && event.pointerType !== 'touch')) return exact;
+  const nearby = hitboxes.map((b) => ({
+    box: b,
+    distance: Math.hypot((x - b.x - b.w / 2) * bounds.width / WIDTH, (y - b.y - b.h / 2) * bounds.height / HEIGHT),
+  })).filter(({ distance }) => distance <= 17).sort((a, b) => a.distance - b.distance);
+  return nearby[0]?.box;
 }
 
 canvas.addEventListener('click', (event) => {
@@ -1558,6 +1684,7 @@ btnPrivacy.addEventListener('click', () => {
 });
 btnDemo.addEventListener('click', () => {
   demoMode = !demoMode;
+  if (demoMode) demoStartedAt = performance.now();
   btnDemo.setAttribute('aria-pressed', String(demoMode));
   syncUi();
 });
