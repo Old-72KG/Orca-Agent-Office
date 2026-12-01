@@ -31,15 +31,45 @@ const HALF_TILE_W = 43;
 const HALF_TILE_H = 22;
 const SLOPE = HALF_TILE_H / HALF_TILE_W;
 const THEMES = [
-  { id: 'rain', icon: '☂', name: '서울 빗밤', sky: ['#1e203e', '#485278', '#a2798f'], hills: '#424562', buildings: '#323446', glass: '#abdaff', back: ['#514254', '#272337'], glow: '#d7ac8f1a' },
-  { id: 'sunset', icon: '◒', name: '노을', sky: ['#725c8e', '#eea0a0', '#ffe0a8'], hills: '#9d6b87', buildings: '#71546e', glass: '#ffddcf', back: ['#745266', '#382b43'], glow: '#f5b99b31' },
-  { id: 'day', icon: '☀', name: '낮', sky: ['#61b5da', '#a6dcdf', '#f5ebc8'], hills: '#7ca39b', buildings: '#647b81', glass: '#eafffa', back: ['#657477', '#35414e'], glow: '#ffefc540' },
+  {
+    id: 'rain', icon: '☂', name: '서울 빗밤',
+    back: ['#172b45', '#0c152e', '#090f1f'], atmosphere: '#4a88bc54', grid: '#829dd91b',
+    walls: [['#254460', '#4c6980', '#394f62'], ['#535c72', '#383b53', '#292e45']],
+    panels: ['#1e394c', '#2c3146'], cap: '#829bab', trim: '#aa9481',
+    wood: ['#77513e', '#895a43', '#a16b49', '#976044', '#ad774e'],
+    edge: ['#523c40', '#2b2538', '#402c35'], spill: '#76caff85', lamp: '#ffb65aab',
+    sky: ['#182944', '#3b5981', '#ab7892'], ridge: ['#556585', '#2b425e'],
+    buildings: ['#3f506e', '#253751', '#162941'], glass: '#b5dcff', light: '#ffc785',
+    upholstery: ['#4a9292', '#275265', '#356d75'], rug: ['#234353', '#2f666c', '#387e7c', '#edb679'],
+  },
+  {
+    id: 'sunset', icon: '◒', name: '노을',
+    back: ['#634052', '#352639', '#211b31'], atmosphere: '#fc8f7861', grid: '#ed9b821f',
+    walls: [['#5d4a70', '#b78478', '#f3ab82'], ['#df9990', '#b77476', '#785270']],
+    panels: ['#72505c', '#664659'], cap: '#f5c69c', trim: '#e9a472',
+    wood: ['#a45c43', '#c67d53', '#db9761', '#bc704d', '#e3a26c'],
+    edge: ['#6f413f', '#442939', '#6e4447'], spill: '#ffd385ab', lamp: '#ffcf7a7d',
+    sky: ['#65547e', '#d88084', '#ffca81'], ridge: ['#b57987', '#76536e'],
+    buildings: ['#9e6e7a', '#77576d', '#523d58'], glass: '#ffe4b5', light: '#fff0a6',
+    upholstery: ['#68a29b', '#375e68', '#477c7a'], rug: ['#46394b', '#774b5b', '#8b5868', '#ffd395'],
+  },
+  {
+    id: 'day', icon: '☀', name: '낮',
+    back: ['#839d9e', '#536d79', '#324b5b'], atmosphere: '#c6f3db85', grid: '#deede831',
+    walls: [['#88a7a6', '#b9d2c6', '#e3ebcf'], ['#f9ead1', '#e1ccb1', '#b39e92']],
+    panels: ['#5d8481', '#8b8778'], cap: '#fff5db', trim: '#dcc4a3',
+    wood: ['#bd9370', '#d4ae84', '#e5c49a', '#cfa780', '#ebcca5'],
+    edge: ['#876d61', '#474b54', '#675650'], spill: '#fff5bcb8', lamp: '#fff4bf58',
+    sky: ['#4fa9d3', '#9fd4e0', '#f2ecd0'], ridge: ['#98bab8', '#55857f'],
+    buildings: ['#9dafb1', '#6f9098', '#4e727d'], glass: '#f0fff5', light: '#e3f2e6',
+    upholstery: ['#6ca69b', '#3f6a70', '#578a82'], rug: ['#435b62', '#628381', '#6c948b', '#f1d198'],
+  },
 ];
 const PALETTES = {
-  antigravity: { coat: '#8d78ad', shade: '#55436d', trim: '#e9bdf1', hair: '#47334d', skin: '#f2c296', eye: '#493242' },
-  codex: { coat: '#569383', shade: '#355e5b', trim: '#bce5c7', hair: '#3b3634', skin: '#f2d1ac', eye: '#263e3d' },
-  claude: { coat: '#d78963', shade: '#9e5645', trim: '#fbe0a4', hair: '#713e35', skin: '#f5c6a1', eye: '#58372e' },
-  other: { coat: '#7698ae', shade: '#495c75', trim: '#d2e8ef', hair: '#4e4254', skin: '#dcaa88', eye: '#352e3b' },
+  antigravity: { coat: '#a187d3', shade: '#5b498a', trim: '#f4d5fa', hair: '#392846', skin: '#f3c499', eye: '#3b2b43' },
+  codex: { coat: '#50b5a4', shade: '#25696b', trim: '#c9f4d4', hair: '#263a40', skin: '#f5d4ac', eye: '#213e40' },
+  claude: { coat: '#ef946b', shade: '#a25242', trim: '#ffe1a5', hair: '#6e3934', skin: '#f7caa2', eye: '#54322b' },
+  other: { coat: '#79abcc', shade: '#435d80', trim: '#d2e8ef', hair: '#42374f', skin: '#dcaa88', eye: '#352e3b' },
 };
 const AGENT_NAMES = { antigravity: 'Antigravity', codex: 'Codex', claude: 'Claude' };
 const STATUS_NAMES = { working: '작업 중', done: '작업 마침', idle: '대기 중' };
@@ -69,14 +99,17 @@ const CAT_STOPS = [
   { x: 5.77, y: 6.54, pose: 'curl' },
   { x: 5.22, y: 6.67, pose: 'pause' },
 ];
-const RAINDROPS = Array.from({ length: 59 }, (_, i) => ({
-  x: (i * 59) % 194, y: (i * 71) % 117, speed: 22 + (i % 7) * 12,
+const WINDOW_WIDTH = 235;
+const WINDOW_HEIGHT = 99;
+const MULLIONS = [74, 154];
+const RAINDROPS = Array.from({ length: 76 }, (_, i) => ({
+  x: (i * 59) % WINDOW_WIDTH, y: (i * 71) % 127, speed: 21 + (i % 7) * 12,
 }));
-const SEOUL_TOWER = 119;
+const SEOUL_TOWER = 107;
 const BUILDINGS = [
-  [0, 9, 19], [12, 15, 33], [28, 10, 23], [41, 15, 27], [58, 17, 43],
-  [77, 9, 29], [89, 18, 23], [109, 8, 14], [120, 16, 23],
-  [138, 11, 33], [151, 15, 27], [168, 13, 39], [183, 15, 22],
+  [0, 10, 22], [11, 13, 30], [24, 13, 17], [40, 14, 26], [58, 13, 18],
+  [75, 11, 21], [89, 9, 13], [101, 12, 11], [117, 15, 19],
+  [134, 13, 24], [149, 11, 17], [163, 18, 28], [183, 16, 23], [201, 14, 34], [220, 17, 24],
 ];
 
 let state = { orcaConnected: false, agents: [], runs: [], activeLinks: [] };
@@ -184,161 +217,200 @@ function wall(side, offset, height) {
   ctx.translate(offset, 0);
 }
 
-function drawWalls() {
-  for (const side of ['left', 'right']) {
+function drawWalls(theme) {
+  const crown = [iso(0, FLOOR_SIZE, WALL_HEIGHT), iso(0, 0, WALL_HEIGHT), iso(FLOOR_SIZE, 0, WALL_HEIGHT)];
+  const bevel = crown.map(({ x, y }, index) => ({ x: x + (index - 1) * 5, y: y - (index === 1 ? 5 : 1) }));
+  polygon([crown[0], bevel[0], bevel[1], crown[1]], theme.trim);
+  polygon([crown[1], bevel[1], bevel[2], crown[2]], theme.cap);
+  for (const [index, side] of ['left', 'right'].entries()) {
     ctx.save();
     wall(side, 0, WALL_HEIGHT);
     const w = FLOOR_SIZE * HALF_TILE_W;
-    const colors = side === 'left' ? ['#dbb9a7', '#f2d6bd'] : ['#f8dec4', '#dcb39d'];
-    rect(0, 0, w, WALL_HEIGHT, 0, gradient(0, 0, w, 100, colors));
-    for (let x = 20; x < w; x += 28) {
-      line([[x, 3], [x, 111]], '#9d705515');
+    const seam = side === 'left' ? '#10232f40' : '#33243935';
+    rect(0, 0, w, WALL_HEIGHT, 0, gradient(0, 0, w, 97, theme.walls[index]));
+    rect(0, 105, w, 41, 0, gradient(0, 105, 0, 146, [theme.panels[index], theme.edge[0]]));
+    for (let x = 18; x + 18 < w; x += 37) {
+      rect(x - 9, 113, 30, 23, 1, '#00000012', seam);
+      line([[x - 7, 135], [x + 20, 135], [x + 20, 115]], '#fff1db22', .7);
     }
-    rect(0, 110, w, 36, 0, side === 'left' ? '#a87567' : '#b88772');
-    for (let x = 0; x < w; x += 23) {
-      line([[x, 115], [x, 143]], '#754f4933');
-      line([[x + 2, 115], [x + 2, 143]], '#f8d0ab3b');
-    }
-    rect(0, 108, w, 5, 0, side === 'left' ? '#a07162' : '#b57c65');
-    rect(0, 107, w, 2, 0, '#f9d8b3');
-    rect(0, 140, w, 6, 0, '#7c534d');
-    rect(0, 0, w, 4, 0, '#ffefd9');
+    for (let x = 8; x < w; x += 12) line([[x, 3], [x, 104]], '#fff0dd0e', .65);
+    rect(0, 103, w, 4, 0, theme.panels[index]);
+    rect(0, 103, w, 1.1, 0, theme.trim);
+    rect(0, 140, w, 6, 0, theme.edge[0]);
+    rect(0, 140, w, 1, 0, '#fff1cd55');
+    rect(0, 0, w, 2.8, 0, theme.cap);
+    rect(0, 3, w, 2, 0, seam);
     ctx.restore();
   }
-  const p = iso(0, 0);
-  line([[p.x, p.y - WALL_HEIGHT + 4], [p.x, p.y - 2]], '#6c403639', 2);
+  const corner = iso(0, 0), left = iso(0, FLOOR_SIZE), right = iso(FLOOR_SIZE, 0);
+  for (const p of [left, corner, right]) {
+    line([[p.x, p.y - WALL_HEIGHT + 3], [p.x, p.y - 1]], theme.trim, 2.5);
+  }
 }
 
 function windowSpace() {
-  wall('left', 45, WALL_HEIGHT - 23);
+  wall('left', 29, WALL_HEIGHT - 13);
 }
 
-function drawWindow(theme) {
-  ctx.save();
-  windowSpace();
-  rect(-10, 1, 208, 86, 7, '#734b4860');
-  rect(-6, -5, 203, 87, 7, '#81544e');
-  rect(-4, -5, 199, 85, 6, '#e6aa83');
-  rect(0, 0, 191, 74, 3, gradient(0, 0, 0, 74, theme.sky));
+function drawSkyline(theme) {
+  const w = WINDOW_WIDTH;
+  const h = WINDOW_HEIGHT;
+  const night = theme.id === 'rain';
+  const day = theme.id === 'day';
+  rect(0, 0, w, h, 0, gradient(0, 0, 0, h, theme.sky));
 
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(0, 0, 191, 74, 3);
-  ctx.clip();
-  if (theme.id === 'rain') {
-    glow(147, 15, 28, 18, '#d5cdf25e');
-    ellipse(147, 15, 4.2, 4.2, '#e4dcf4a8');
-    for (let i = 0; i < 24; i++) {
-      const x = (i * 67 + 6) % 191;
-      const y = (i * 13 + 2) % 31;
-      ellipse(x, y, i % 6 ? .35 : .72, i % 6 ? .4 : .85, i % 3 ? '#c5dcf598' : '#fff2e3db');
+  const [sunX, sunY, radius] = night ? [199, 22, 6] : day ? [193, 20, 10] : [41, 40, 15];
+  glow(sunX, sunY, 42, 32, night ? '#bfd4f796' : '#fff0a2bf');
+  ellipse(sunX, sunY, radius, radius, night ? '#e2e5f3' : '#fff1bd');
+  if (night) {
+    ellipse(sunX + 2.7, sunY - 1.3, 5.3, 5.3, '#546b8f');
+    for (let i = 0; i < 29; i++) {
+      const x = (i * 67 + 6) % w;
+      const y = (i * 13 + 2) % 42;
+      ellipse(x, y, i % 6 ? .38 : .84, i % 6 ? .4 : .88, '#d6e8ffb5');
     }
-  } else {
-    const x = theme.id === 'day' ? 147 : 53;
-    const y = theme.id === 'day' ? 17 : 33;
-    glow(x, y, 24, 23, '#ffeed298');
-    ellipse(x, y, 9, 9, '#fff0c4');
   }
-  const cloudColors = { rain: ['#a5aed040', '#323c6450'], sunset: ['#ffe0bb96', '#c6799975'], day: ['#fffbeecc', '#cce9e7b5'] };
-  const [rim, shade] = cloudColors[theme.id];
-  for (const [x, y, width] of [[18, 18, 24], [75, 12, 29], [113, 28, 21], [181, 23, 25]]) {
-    ellipse(x, y + 2, width, 3.3, shade);
-    ellipse(x - width * .25, y, width * .69, 3.4, rim);
-    ellipse(x + width * .19, y - 2, width * .48, 2.8, rim);
+  const clouds = night ? ['#33486da6', '#a3b5ca30'] : day ? ['#c6e3e9e0', '#fff9eadd'] : ['#9b64876f', '#ffd7bdb3'];
+  for (const [x, y, width] of [[20, 24, 31], [70, 13, 26], [143, 30, 34], [221, 22, 26]]) {
+    ellipse(x, y + 2, width, 3.5, clouds[0]);
+    ellipse(x - width * .27, y, width * .66, 2.6, clouds[1]);
+    ellipse(x + width * .22, y - 1.9, width * .46, 2.4, clouds[1]);
   }
+
   polygon([
-    { x: 0, y: 59 }, { x: 23, y: 54 }, { x: 52, y: 57 }, { x: 88, y: 51 },
-    { x: 103, y: 43 }, { x: 117, y: 39 }, { x: 143, y: 52 }, { x: 169, y: 55 },
-    { x: 192, y: 48 }, { x: 192, y: 75 }, { x: 0, y: 75 },
-  ], theme.hills);
-  line([[SEOUL_TOWER, 45], [SEOUL_TOWER, 18]], theme.buildings, 2.4);
-  rect(SEOUL_TOWER - 4, 21, 8, 4, 2, theme.buildings);
-  line([[SEOUL_TOWER, 20], [SEOUL_TOWER, 13]], theme.buildings, 1);
-  ellipse(SEOUL_TOWER, 14, 1.1, 1.1, theme.id === 'day' ? '#f8e4a1' : '#ffbfac');
-  if (theme.id !== 'day') glow(SEOUL_TOWER, 24, 12, 10, '#ffbcb37a');
-  for (let i = 0; i < 19; i++) {
-    const x = i * 10;
-    const height = 5 + i * 13 % 17;
-    rect(x, 63 - height * .55, 7, height, 1, '#655d7d83');
-    if (theme.id !== 'day') rect(x + 2, 64 - height * .55, 1.6, 1.5, .3, '#ffd8ac93');
+    { x: 0, y: 58 }, { x: 22, y: 48 }, { x: 42, y: 54 }, { x: 61, y: 48 },
+    { x: 82, y: 60 }, { x: 129, y: 60 }, { x: 164, y: 48 }, { x: 185, y: 46 },
+    { x: 204, y: 54 }, { x: 235, y: 41 }, { x: 235, y: 82 }, { x: 0, y: 82 },
+  ], theme.ridge[0]);
+  polygon([
+    { x: 0, y: 66 }, { x: 27, y: 61 }, { x: 55, y: 66 }, { x: 82, y: 59 },
+    { x: 94, y: 51 }, { x: 107, y: 48 }, { x: 118, y: 52 }, { x: 130, y: 59 },
+    { x: 149, y: 63 }, { x: 176, y: 62 }, { x: 200, y: 67 }, { x: 235, y: 61 },
+    { x: 235, y: 83 }, { x: 0, y: 83 },
+  ], gradient(0, 49, 0, 83, [theme.ridge[1], theme.buildings[0]]));
+  const tower = SEOUL_TOWER;
+  if (!day) glow(tower, 30, 16, 17, '#ffca997b');
+  polygon([
+    { x: tower - 3, y: 52 }, { x: tower - 1.35, y: 33 },
+    { x: tower + 1.35, y: 33 }, { x: tower + 3, y: 52 },
+  ], theme.buildings[2]);
+  line([[tower, 18], [tower, 28]], theme.buildings[2], 1.5);
+  rect(tower - 5.5, 27, 11, 7, 2.5, theme.buildings[2]);
+  rect(tower - 4.5, 29.2, 9, 2.2, 1, theme.light);
+  ellipse(tower, 18, 1.2, 1.2, night ? '#ffa99a' : '#fff5cf');
+
+  for (let i = 0; i < 33; i++) {
+    const x = i * 7.3;
+    const height = 6 + i * 13 % 18;
+    rect(x, 77 - height, 4 + i % 4, height, .4, theme.buildings[0]);
   }
-  BUILDINGS.forEach(([x, w, h], i) => {
-    const y = 78 - h * .62;
-    rect(x, y, w, h, 1.2, theme.buildings);
-    rect(x + 2, y - 2, w - 4, 3, 1, theme.buildings);
-    for (let col = x + 2; col < x + w - 1; col += 4.6) {
-      for (let row = y + 3; row < 76; row += 5.4) {
-        const lit = (Math.round(col + row) + i) % 5 < 2;
-        const lights = ['#ffdb9cd4', '#a1eae3bc', '#fac6dfc0'];
-        const color = theme.id === 'day' ? '#e1e5d368' : lit ? lights[i % 3] : '#a1afd33f';
-        rect(col, row, 2.1, 2.4, .45, color);
-        if (lit && theme.id !== 'day') glow(col + 1, row + 1, 4, 3, '#ffd6a263');
+  BUILDINGS.forEach(([x, width, height], i) => {
+    const y = 79 - height;
+    rect(x, y, width, height, .55, gradient(x, 0, x + width, 0, [theme.buildings[1], theme.buildings[2]]));
+    rect(x + 2, y - 1.6, width - 4, 2, .5, theme.buildings[1]);
+    if (i % 4 === 1) line([[x + width * .6, y], [x + width * .6, y - 5]], theme.buildings[2], .8);
+    for (let col = x + 2; col < x + width - 1; col += 3.6) {
+      for (let row = y + 4; row < 78; row += 4.8) {
+        const lit = (Math.round(col * 3 + row * 3) + i) % 7 < 3;
+        const color = day ? '#d9ebe49a' : lit ? [theme.light, '#99d6e9', '#f8b1cd'][i % 3] : '#b6bdd13c';
+        rect(col, row, 1.55, 1.65, .35, color);
       }
     }
   });
-  rect(0, 0, 191, 74, 0, gradient(0, 0, 27, 74, ['#f7edff38', '#8ccbfc00', '#f2d8e22b']));
-  line([[3, 2], [186, 2]], '#fff3dd65', .7);
-  ctx.globalAlpha = .21;
-  polygon([{ x: 7, y: 0 }, { x: 18, y: 0 }, { x: 60, y: 76 }, { x: 43, y: 76 }], theme.glass);
-  polygon([{ x: 106, y: 0 }, { x: 113, y: 0 }, { x: 159, y: 76 }, { x: 152, y: 76 }], theme.glass);
-  ctx.restore();
-
-  for (const x of [62, 126]) {
-    rect(x, -1, 3, 76, .5, '#c48973');
-    rect(x, 0, 1, 73, .5, '#f2bf92');
+  rect(0, 79, w, h - 79, 0, gradient(0, 79, 0, h, [theme.ridge[1], theme.sky[1], theme.buildings[2]]));
+  for (let i = 0; i < 74; i++) {
+    const x = (i * 53.7) % w;
+    const y = 82 + (i * 7.3) % 17;
+    line([[x, y], [x + 1.5 + i % 9, y]], i % 4 ? theme.light + '5c' : theme.glass + '88', .58);
   }
-  rect(-10, 73, 210, 6, 2, '#ffd2a3');
-  rect(-10, 78, 210, 4, 2, '#a96d59');
+  line([[0, 87], [22, 83], [42, 83], [57, 86], [73, 88]], theme.buildings[2], 1.8);
+  for (const x of [16, 30, 47, 61]) {
+    line([[x, 85], [x, 92]], theme.buildings[2], 1.3);
+    ellipse(x, 84, .75, .75, theme.light);
+  }
+}
+
+function drawWindow(theme) {
+  const w = WINDOW_WIDTH;
+  const h = WINDOW_HEIGHT;
+  ctx.save();
+  windowSpace();
+  rect(-9, -3, w + 20, h + 18, 4, '#15233491');
+  rect(-5, -5, w + 10, h + 11, 3, gradient(0, 0, w, h, [theme.cap, theme.trim, theme.edge[0]]));
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, 1.7);
+  ctx.clip();
+  drawSkyline(theme);
+  rect(0, 0, w, h, 0, gradient(0, 0, 33, h, ['#eef9ff29', '#9accf700', '#c6ecff18']));
+  for (const x of [0, 82, 167]) {
+    polygon([
+      { x: x + 5, y: 0 }, { x: x + 13, y: 0 },
+      { x: x + 54, y: h }, { x: x + 46, y: h },
+    ], theme.glass + '1c');
+  }
+  ctx.restore();
+  for (const x of MULLIONS) {
+    rect(x, 0, 4, h, 0, '#253849');
+    rect(x, 0, 1.2, h, 0, theme.trim);
+  }
+  rect(-8, h - 1, w + 16, 4, 1.25, theme.cap);
+  rect(-8, h + 3, w + 16, 5, 1.25, theme.trim);
   ctx.restore();
 }
 
 function drawRain(time) {
   ctx.save();
   windowSpace();
-  for (const [start, end] of [[0, 62], [65, 126], [129, 191]]) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(start + 1, 1, end - start - 2, 72);
-    ctx.clip();
-    RAINDROPS.forEach((drop, i) => {
-      const y = ((drop.y + time * drop.speed) % 91) - 9;
-      const x = drop.x + 12 - y * .18;
-      const length = i % 3 ? 4 + i % 6 : 15;
-      line([[x + length * .21, y - length], [x, y]], i % 3 ? '#d3efff47' : '#e2f4ff96', i % 4 ? .75 : 1.2);
-      if (i % 7 === 0) ellipse(x, y, .75, 1.6, '#dfedffb0');
-    });
-    ctx.restore();
+  ctx.beginPath();
+  for (const [start, end] of [[0, MULLIONS[0]], [MULLIONS[0] + 4, MULLIONS[1]], [MULLIONS[1] + 4, WINDOW_WIDTH]]) {
+    ctx.rect(start + 1, 1, end - start - 2, WINDOW_HEIGHT - 3);
   }
+  ctx.clip();
+  RAINDROPS.forEach((drop, i) => {
+    const y = ((drop.y + time * drop.speed) % 116) - 8;
+    const x = drop.x + 15 - y * .17;
+    const length = i % 3 ? 4 + i % 6 : 15;
+    line([[x + length * .21, y - length], [x, y]], i % 3 ? '#d3efff37' : '#e2f4ff80', i % 4 ? .65 : 1.1);
+    if (i % 7 === 0) ellipse(x, y, .76, 1.4, '#e8f5ffa6');
+  });
   ctx.restore();
 }
 
-function drawWallDetails() {
+function drawWallDetails(theme) {
   ctx.save();
-  wall('right', 44, WALL_HEIGHT - 28);
-  rect(2, 4, 121, 58, 5, '#80534d4a');
-  rect(0, 0, 120, 58, 5, '#996a58');
-  rect(3, 3, 114, 51, 3, '#fff2de');
-  line([[14, 15], [44, 15]], '#9a736e', 2);
-  line([[14, 23], [38, 23]], '#bfa59d', 1.5);
-  line([[14, 30], [43, 30]], '#bfa59d', 1.5);
-  line([[14, 37], [31, 37]], '#bfa59d', 1.5);
-  for (const [x, y, color] of [[53, 13, '#f1bd78'], [74, 16, '#db9b9a'], [94, 11, '#a6c5a5'], [61, 32, '#a5bed1'], [90, 32, '#f4ce91']]) {
-    rect(x + 1, y + 2, 15, 13, 1, '#6c4d4440');
-    rect(x, y, 15, 13, 1, color);
-    rect(x + 5, y - 1, 5, 2, .8, '#fff4daaa');
-    line([[x + 3, y + 6], [x + 11, y + 6]], '#8265558a');
+  wall('right', 40, WALL_HEIGHT - 25);
+  glow(64, 8, 94, 68, theme.lamp);
+  rect(2, 4, 131, 61, 4, '#151c2f55');
+  rect(0, 0, 130, 61, 4, gradient(0, 0, 104, 58, ['#b98155', '#523b45']), '#281f354e');
+  rect(4, 4, 122, 52, 2, gradient(0, 0, 110, 60, ['#fbe7bd', '#e8c69d', '#f7d9ad']));
+  line([[14, 15], [43, 15]], '#5e5657', 2.2);
+  for (let i = 0; i < 4; i++) {
+    rect(13, 23 + 6 * i, 2, 2, .6, i < 2 ? '#719680' : '#bf7a66');
+    line([[19, 24 + 6 * i], [41 - i % 3 * 4, 24 + 6 * i]], '#8e756f', 1);
   }
-  rect(52, 53, 69, 5, 1, '#b8836a');
-  rect(92, 50, 16, 3, 1, '#5c9081');
+  for (const [x, y, color] of [[53, 13, '#f4ae65'], [76, 17, '#d69393'], [99, 11, '#8fba9f'], [61, 34, '#97b6cd'], [96, 33, '#e2a675']]) {
+    rect(x + 1, y + 2, 16, 14, 1, '#6c4d444e');
+    rect(x, y, 16, 14, 1, color);
+    rect(x + 5, y - 1, 5, 2, .8, '#fff4dacf');
+    line([[x + 3, y + 6], [x + 12, y + 6]], '#634e569e', .8);
+    line([[x + 3, y + 9], [x + 10, y + 9]], '#634e567d', .7);
+  }
+  rect(54, 56, 75, 4, 1, '#b88263');
+  rect(97, 53, 14, 3, 1, '#457c70');
+  line([[51, -9], [51, -5], [54, -3]], '#483946', 2.3);
+  line([[81, -9], [81, -5], [78, -3]], '#483946', 2.3);
+  rect(42, -5, 48, 5, 1.5, '#64464a');
+  rect(44, -1, 43, 2, .7, '#ffe0a2');
   ctx.restore();
 
-  const clock = iso(4.29, 0, 103);
-  ellipse(clock.x + 2, clock.y + 3, 15, 15, '#80534d46');
-  ellipse(clock.x, clock.y, 15, 15, '#ab765e');
-  ellipse(clock.x, clock.y, 12.4, 12.4, '#fff1d8', '#9b6e5c');
+  const clock = iso(4.5, 0, 106);
+  ellipse(clock.x + 2, clock.y + 3, 15, 15, '#23192c61');
+  ellipse(clock.x, clock.y, 15, 15, gradient(clock.x - 12, clock.y - 14, clock.x + 12, clock.y + 14, ['#f1ca93', '#8a665c']));
+  ellipse(clock.x, clock.y, 12.4, 12.4, '#faead1', '#795c56');
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
-    ellipse(clock.x + 9.6 * Math.sin(a), clock.y - 9.6 * Math.cos(a), .8, .8, '#826057');
+    ellipse(clock.x + 9.6 * Math.sin(a), clock.y - 9.6 * Math.cos(a), .72, .82, '#7b6255');
   }
   const seoul = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const minute = seoul.getUTCMinutes();
@@ -349,37 +421,47 @@ function drawWallDetails() {
   ellipse(clock.x, clock.y, 1.5, 1.5, '#a7594a');
 
   ctx.save();
-  wall('right', 214, WALL_HEIGHT - 70);
-  rect(-3, 2, 68, 6, 2, '#8e574d5c');
-  rect(-3, 0, 68, 5, 2, '#b17a61');
-  for (const [x, w, h, color] of [[2, 6, 15, '#b36c6a'], [9, 5, 20, '#77968e'], [15, 7, 17, '#deaa6e'], [23, 8, 23, '#8d7793'], [32, 5, 14, '#a07c63']]) {
-    rect(x, -h, w, h, .8, color);
-    line([[x + 1, -h + 4], [x + w - 1, -h + 4]], '#fff4d1a2');
+  wall('right', 208, WALL_HEIGHT - 70);
+  rect(-3, 4, 77, 7, 2, '#261d3244');
+  rect(-3, 0, 78, 5, 1.2, theme.trim);
+  rect(-1, 5, 74, 2.1, .6, '#513a414f');
+  for (const [x, w, h, color] of [[3, 5, 17, '#ab604e'], [9, 7, 22, '#417882'], [17, 5, 18, '#d8a364'], [23, 8, 26, '#786286'], [32, 5, 16, '#b47d54']]) {
+    rect(x, -h, w, h, .8, color, '#483b4b58');
+    line([[x + 1, -h + 4], [x + w - 1, -h + 4]], '#ffefc495');
+    line([[x + 1, -2], [x + w - 1, -2]], '#ffefc459', .7);
   }
-  rect(44, -13, 15, 13, 2, '#795b55');
-  rect(46, -11, 11, 9, 1, '#b6c6a7');
-  polygon([{ x: 46, y: -2 }, { x: 51, y: -8 }, { x: 56, y: -2 }], '#73866d');
+  rect(44, -24, 25, 24, 1.4, '#6c4c4a', theme.trim);
+  rect(46, -22, 21, 19, 1, '#cfdecc');
+  ellipse(61, -16, 2.1, 2.1, '#dca071');
+  polygon([{ x: 47, y: -4 }, { x: 53, y: -15 }, { x: 59, y: -8 }, { x: 64, y: -13 }, { x: 67, y: -4 }], '#648b84');
   ctx.restore();
 }
 
 function drawFloor(theme) {
-  const shade = ['#ce946e', '#daa37a', '#d29b73', '#e1ad81', '#c58d6e', '#d8a17e', '#e7b486'];
-  glow(400, 480, 326, 75, '#16111bdc');
-  polygon([iso(0, 7), iso(7, 7), iso(7, 7, -20), iso(0, 7, -20)], gradient(99, 380, 400, 525, ['#9c6758', '#865648', '#69434b']));
-  polygon([iso(7, 0), iso(7, 7), iso(7, 7, -20), iso(7, 0, -20)], gradient(700, 350, 415, 525, ['#bd8060', '#a56a55', '#72494a']));
-  plane(0, 0, 7, 7, '#ba805f');
-  for (let row = 0; row < 14; row++) {
-    const y = row * .5;
+  const [left, inner, right] = theme.edge;
+  glow(400, 482, 330, 83, '#080b1cd9');
+  polygon([iso(0, 7), iso(7, 7), iso(7, 7, -21), iso(0, 7, -21)], gradient(99, 380, 400, 526, [left, inner]));
+  polygon([iso(7, 0), iso(7, 7), iso(7, 7, -21), iso(7, 0, -21)], gradient(700, 350, 415, 526, [right, inner]));
+  plane(0, 0, 7, 7, theme.wood[0]);
+  for (let row = 0; row < 18; row++) {
+    const y = row * 7 / 18;
+    const depth = 7 / 18;
     let x = 0;
     let length = [1.45, .82, 2.18, 1.82][row % 4];
     let board = 0;
     while (x < 7) {
       const w = Math.min(length, 7 - x);
-      plane(x, y, w, .5, shade[(board * 3 + row * 5) % shade.length], '#9d645840');
-      if (w > .75) {
-        const a = iso(x + .18, y + .32);
-        const b = iso(x + w - .17, y + .32);
-        line([[a.x, a.y], [b.x, b.y]], '#fff1c23c', .75);
+      const color = theme.wood[(board * 3 + row * 7) % theme.wood.length];
+      plane(x, y, w, depth, color, '#3420392e');
+      if (w > .64) {
+        for (let grain = 0; grain < 3; grain++) {
+          const grainX = .08 + .14 * grain;
+          const grainY = y + .08 + .09 * grain;
+          const a = iso(x + grainX, grainY);
+          const b = iso(x + w * .54, grainY + .024);
+          const c = iso(x + w - grainX, grainY);
+          line([[a.x, a.y], [b.x, b.y], [c.x, c.y]], grain % 2 ? '#40243638' : '#fff0c838', .65);
+        }
       }
       x += w;
       length = [2.12, 1.82, 2.43][(row + board) % 3];
@@ -387,39 +469,81 @@ function drawFloor(theme) {
     }
   }
   const a = iso(0, 7), b = iso(7, 7), c = iso(7, 0);
-  line([[a.x, a.y], [b.x, b.y], [c.x, c.y]], '#edb889', 2);
-  line([[a.x + 1, a.y + 15], [b.x, b.y + 15], [c.x - 1, c.y + 15]], '#f2b99559', 1);
-  glow(315, 284, 182, 89, theme.glow);
+  line([[a.x, a.y], [b.x, b.y], [c.x, c.y]], theme.trim, 2);
+  line([[a.x + 1, a.y + 8], [b.x, b.y + 8], [c.x - 1, c.y + 8]], '#ffd4a755', 1);
+  line([[a.x + 1, a.y + 18], [b.x, b.y + 18], [c.x - 1, c.y + 18]], '#170f2988', 1);
+
+  glow(322, 277, 210, 96, theme.spill);
+  for (const y of [1.03, 2.85, 4.67]) {
+    const a = iso(0, y);
+    const b = iso(4.65, y + .26);
+    const light = gradient(a.x, a.y, b.x, b.y, [theme.spill, '#ffffff00']);
+    polygon([a, b, iso(4.65, y + 1.69), iso(0, y + 1.6)], light);
+  }
   for (const { x, y } of DESKS) {
-    const p = iso(x + .52, y + .16);
-    glow(p.x + 7, p.y + 8, 54, 25, theme.id === 'day' ? '#ffed9e55' : '#ffe29db8');
+    const p = iso(x + .5, y + .03);
+    glow(p.x + 5, p.y + 5, 48, 23, theme.lamp);
   }
 }
 
-function drawRug() {
+function drawRug(theme) {
   const x = 2.04, y = 5.02, w = 3.85, d = 1.72;
-  plane(x, y, w, d, '#935f75', '#724a60');
-  plane(x + .12, y + .12, w - .24, d - .24, '#b67e8a', '#f4c6a2');
-  plane(x + .24, y + .23, w - .48, d - .46, '#a96f86', '#c995a1');
-  for (let n = .12; n < w; n += .13) {
-    const a = iso(x + n, y + d), b = iso(x + n, y + d + .11);
-    line([[a.x, a.y], [b.x, b.y]], '#e3b5aeaa');
+  const [edge, border, field, thread] = theme.rug;
+  plane(x + .02, y + .04, w, d, '#18182f61');
+  plane(x, y, w, d, edge, '#39283c');
+  plane(x + .08, y + .08, w - .16, d - .16, border, thread);
+  plane(x + .26, y + .23, w - .52, d - .46, field, thread + 'b0');
+  for (let n = .09; n < w; n += .085) {
+    const a = iso(x + n, y + d), b = iso(x + n + .012, y + d + .1);
+    line([[a.x, a.y], [b.x, b.y]], thread + 'ac', .8);
   }
-  for (let n = .55; n < w - .35; n += .48) {
-    plane(x + n, y + .51, .17, .17, '#d9a5a9');
-    plane(x + n + .19, y + .98, .17, .17, '#d9a5a9');
+  for (let n = .64; n < w - .38; n += .64) {
+    const midX = x + n, midY = y + d / 2;
+    polygon([iso(midX - .24, midY), iso(midX, midY - .31), iso(midX + .24, midY), iso(midX, midY + .31)], border, thread + 'b4');
+    plane(midX - .065, midY - .065, .13, .13, thread);
+    plane(midX - .044, y + .34, .088, .088, thread + '75');
+    plane(midX - .044, y + d - .428, .088, .088, thread + '75');
+  }
+  for (let n = .24; n < d - .14; n += .071) {
+    const a = iso(x + .29, y + n), b = iso(x + w - .29, y + n);
+    line([[a.x, a.y], [b.x, b.y]], '#fff7d215', .55);
   }
 }
 
-function drawRoomBase() {
-  const theme = THEMES[themeIndex];
+function drawCatBed() {
+  const p = iso(CAT_STOPS[0].x, CAT_STOPS[0].y);
+  ellipse(p.x + 1, p.y + 3, 20, 8.2, '#251e2d6e');
+  ellipse(p.x, p.y + 1, 19, 8, '#81584c', '#4b3e46');
+  ellipse(p.x, p.y - 2, 19, 8, '#c38a61', '#e0b07e');
+  ellipse(p.x, p.y - 1.5, 15.8, 5.5, '#675068');
+  ellipse(p.x, p.y - 1.3, 13.7, 4.3, '#94778d');
+  for (let i = -4; i <= 4; i++) {
+    const x = i * 3.8;
+    const y = Math.sqrt(1 - x ** 2 / 19 ** 2) * 7;
+    line([[p.x + x, p.y + y + 2], [p.x + x + 2, p.y + y - 1.5]], '#f2bc83a4', .75);
+  }
+}
+
+function drawRoomBase(theme) {
   rect(0, 0, WIDTH, HEIGHT, 0, gradient(0, 0, 0, HEIGHT, theme.back));
-  glow(400, 170, 330, 210, '#f2b8c322');
-  drawWalls();
+  glow(358, 215, 360, 248, theme.atmosphere);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 255, WIDTH, HEIGHT - 255);
+  ctx.clip();
+  for (let n = -12; n <= 15; n++) {
+    for (const [a, b] of [[iso(n, -22, -25), iso(n, 23, -25)], [iso(-22, n, -25), iso(23, n, -25)]]) {
+      const ink = gradient(0, 260, 0, HEIGHT, ['#ffffff00', theme.grid, '#ffffff00']);
+      line([[a.x, a.y], [b.x, b.y]], ink, .85);
+    }
+  }
+  ctx.restore();
+  drawWalls(theme);
   drawFloor(theme);
   drawWindow(theme);
-  drawWallDetails();
-  drawRug();
+  drawWallDetails(theme);
+  drawRug(theme);
+  drawCatBed();
 }
 
 function drawPlant(x, y, size = 1) {
@@ -427,14 +551,16 @@ function drawPlant(x, y, size = 1) {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.scale(size, size);
-  glow(0, 1, 21, 8, '#4c353da8');
-  polygon([{ x: -11, y: -15 }, { x: 11, y: -15 }, { x: 8, y: -1 }, { x: -8, y: -1 }], gradient(-11, 0, 12, 0, ['#a9574c', '#e39472', '#b96553']));
-  ellipse(0, -15, 12, 4.2, '#e7a480');
-  ellipse(0, -15.4, 9.2, 2.9, '#6f4c48');
-  for (const [lx, ly, angle, color] of [[-8, -31, -.63, '#63947b'], [6, -35, .46, '#457c6d'], [-1, -42, -.13, '#81a288'], [13, -24, 1.03, '#568678'], [-13, -23, -.95, '#88ab86']]) {
-    line([[0, -14], [lx, ly]], '#486e5a', 1.4);
-    ellipse(lx, ly, 4.2, 10.5, color, undefined, angle);
-    line([[lx * .65, ly + 5], [lx * 1.15, ly - 4]], '#c4d2aa70');
+  glow(2, 2, 25, 10, '#271d32a8');
+  ellipse(0, -1, 10, 3, '#553743');
+  polygon([{ x: -11, y: -15 }, { x: 11, y: -15 }, { x: 8, y: -1 }, { x: -8, y: -1 }], gradient(-11, 0, 12, 0, ['#633c46', '#dd926d', '#a65049']));
+  for (const band of [-10, -7, -4]) line([[-9, band], [0, band + 2], [9, band]], '#ffe0a64d', .7);
+  ellipse(0, -15, 12, 4.2, '#ebb892', '#9a5a4c');
+  ellipse(0, -15.4, 9.2, 2.9, '#4e3c42');
+  for (const [lx, ly, angle, color] of [[-11, -34, -.64, '#408271'], [6, -38, .48, '#357b70'], [-1, -44, -.13, '#7da481'], [15, -27, 1.02, '#46927d'], [-15, -25, -.98, '#8cb888'], [5, -25, .24, '#6ba591']]) {
+    line([[0, -14], [lx, ly]], '#436e59', 1.35);
+    ellipse(lx, ly, 4.65, 10.7, gradient(lx - 4, ly + 5, lx + 4, ly - 6, ['#245955', color, '#9db689']), '#36615b', angle);
+    line([[lx - Math.sin(angle) * 7, ly + 5], [lx + Math.sin(angle) * 7, ly - 6]], '#d6e5ad77', .7);
   }
   ctx.restore();
 }
@@ -469,19 +595,22 @@ function drawSteam(x, y, time, count = 2) {
 
 function drawCoffeeBar(time, brewing) {
   const p = iso(.65, 6.04);
-  glow(p.x, p.y + 12, 47, 18, '#50344486');
-  box(.19, 5.38, .91, 1.35, 0, 24, ['#bd8b68', '#80574e', '#9c6b57']);
-  box(.14, 5.33, 1.02, 1.46, 24, 4, ['#e4b685', '#b98765', '#cd9975']);
-  for (const x of [.47, .77]) {
-    const knob = iso(x, 6.74, 13);
-    ellipse(knob.x, knob.y, 2.1, 1.6, '#e8b981');
+  glow(p.x, p.y + 12, 51, 21, '#231c30ac');
+  box(.19, 5.38, .91, 1.35, 0, 24, ['#5a847e', '#255357', '#35696c']);
+  box(.14, 5.33, 1.02, 1.46, 24, 4, ['#e7d4b9', '#a68a7f', '#c1a695']);
+  for (const x of [.26, .66]) {
+    polygon([iso(x, 6.74, 20), iso(x + .36, 6.74, 20), iso(x + .36, 6.74, 4), iso(x, 6.74, 4)], '#38636a', '#203945');
+    const pull = iso(x + .18, 6.74, 16);
+    line([[pull.x - 3, pull.y - 1.3], [pull.x + 3, pull.y + 1.3]], '#ebc594', 1.6);
   }
-  const m = iso(.4, 6.1, 28);
-  rect(m.x - 14, m.y - 29, 28, 29, 5, '#873f43', '#73424a');
-  rect(m.x - 14, m.y - 28, 28, 6, 3, '#d68975');
-  rect(m.x - 10, m.y - 19, 20, 16, 3, '#55404a');
-  rect(m.x - 4, m.y - 18, 8, 3, 1, '#a38582');
-  rect(m.x - 10, m.y - 3, 20, 4, 1, '#c0a393');
+  const m = iso(.38, 6.18, 28);
+  ellipse(m.x + 2, m.y, 17, 5, '#64504969');
+  rect(m.x - 14, m.y - 31, 30, 31, 5, gradient(m.x - 14, m.y - 31, m.x + 16, m.y, ['#dc8c73', '#944a4d', '#512f44']), '#623845');
+  rect(m.x - 13, m.y - 29, 27, 7, 3, '#ce8370');
+  line([[m.x - 10, m.y - 28], [m.x + 11, m.y - 28]], '#ffd1a9', .75);
+  rect(m.x - 10, m.y - 19, 20, 16, 3, '#292b3e');
+  rect(m.x - 4, m.y - 19, 8, 4, 1, '#b59e8e');
+  rect(m.x - 11, m.y - 3, 23, 4, 1, '#d2bb9f');
   ellipse(m.x + 8, m.y - 24, 1.55, 1.55, brewing ? '#aff5bb' : '#f0c580');
   if (brewing) {
     glow(m.x + 8, m.y - 24, 7, 6, '#a4edab72');
@@ -489,39 +618,48 @@ function drawCoffeeBar(time, brewing) {
   }
   drawMug(m.x, m.y - 7, '#f9dbc0', .76);
   drawSteam(m.x - 2, m.y - 12, time);
-  drawMug(p.x + 17, p.y - 19, '#b5c7a5', .84);
-  drawMug(p.x + 25, p.y - 16, '#f4c58d', .84);
+  const tray = iso(.67, 5.67, 28);
+  ellipse(tray.x, tray.y, 10, 5, '#9a7467', '#89695f');
+  drawMug(tray.x - 3, tray.y - 2, '#bdcfb5', .69);
+  drawMug(tray.x + 4, tray.y, '#f8d695', .66);
 }
 
-function drawCouch() {
+function drawCouch(theme) {
   const x = 2.19, y = 5.52, w = 2.48, d = .86;
   const p = iso(x + w / 2, y + d / 2);
-  glow(p.x, p.y + 10, 68, 21, '#53374f92');
+  const [light, dark, mid] = theme.upholstery;
+  glow(p.x, p.y + 10, 68, 21, '#231b2caa');
   for (const corner of [[x + .12, y + d - .1], [x + w - .25, y + d - .1], [x + w - .18, y + .06]]) {
-    box(corner[0], corner[1], .12, .11, 0, 6, ['#977361', '#63474b', '#78574f']);
+    box(corner[0], corner[1], .12, .11, 0, 6, ['#e3b17f', '#654449', '#936a58']);
   }
-  box(x, y, w, d, 5, 13, ['#c29091', '#835566', '#9c6974']);
-  box(x, y + d - .2, w, .25, 17, 23, ['#dcaa9e', '#9e687a', '#b78487']);
-  box(x, y - .04, .19, d + .07, 16, 11, ['#e3aea2', '#9c6577', '#b68385']);
-  box(x + w - .19, y - .04, .19, d + .07, 16, 11, ['#e3aea2', '#9c6577', '#b68385']);
+  box(x, y, w, d, 5, 13, [mid, dark, mid]);
+  box(x, y + d - .2, w, .25, 17, 23, [light, mid, dark]);
+  box(x, y - .04, .19, d + .07, 16, 11, [light, dark, mid]);
+  box(x + w - .19, y - .04, .19, d + .07, 16, 11, [light, dark, mid]);
+  const a = iso(x + .12, y + d + .041, 37), b = iso(x + w - .11, y + d + .041, 37);
+  line([[a.x, a.y], [b.x, b.y]], '#e3d9ae91', .85);
   for (let i = 0; i < 3; i++) {
-    box(x + .21 + i * .70, y + .04, .66, .54, 17, 4, ['#ce9998', '#a36e7e', '#b58288']);
+    const sx = x + .21 + i * .70;
+    box(sx, y + .04, .66, .54, 17, 4, [light, mid, dark]);
+    const seam = iso(sx + .33, y + d + .045, 29);
+    ellipse(seam.x, seam.y, 1.25, .9, dark);
   }
   const cushion = iso(x + .39, y + d - .20, 33);
   ctx.save();
   ctx.translate(cushion.x, cushion.y);
   ctx.rotate(-.24);
-  rect(-8, -6, 16, 12, 3, '#f2c983', '#c48e65');
-  line([[-5, 0], [5, 0]], '#fff0c3', 1);
+  rect(-8, -6, 16, 12, 3, '#f2c983', '#af775c');
+  line([[-5, 1], [-2, -2], [2, 2], [5, -1]], '#fff0c3', 1);
   ctx.restore();
 }
 
 function drawStool() {
   const p = iso(5.2, 5.6);
-  glow(p.x, p.y + 1, 20, 8, '#58374e8f');
-  rect(p.x - 13, p.y - 12, 26, 11, 5, '#786783');
-  ellipse(p.x, p.y - 12, 13, 6, '#a797b1', '#826985');
-  ellipse(p.x, p.y - 12, 2, 1.2, '#cabacc');
+  glow(p.x, p.y + 2, 21, 8, '#30233d9f');
+  rect(p.x - 13, p.y - 12, 26, 11, 5, gradient(p.x - 13, p.y, p.x + 13, p.y, ['#60465e', '#a87580', '#754c66']));
+  ellipse(p.x, p.y - 12, 13, 6, '#bd918e', '#754f64');
+  ellipse(p.x, p.y - 12, 9.7, 4.2, '#0000', '#edd3a885');
+  ellipse(p.x, p.y - 12, 2, 1.2, '#8c656e');
 }
 
 function drawSideTable() {
@@ -529,8 +667,10 @@ function drawSideTable() {
   glow(p.x, p.y + 2, 22, 8, '#613b4bbb');
   for (const x of [-10, 4, 12]) line([[p.x + x, p.y - 9], [p.x + x * .84, p.y]], '#6f4947', 2.8);
   ellipse(p.x, p.y - 11, 18, 8.5, '#85594e');
-  ellipse(p.x, p.y - 13, 18, 8.5, '#e9b883', '#b47c5e');
-  rect(p.x - 8, p.y - 15, 9, 5, 1, '#a3737e');
+  ellipse(p.x, p.y - 13, 18, 8.5, '#e6c2a1', '#a97b65');
+  ellipse(p.x, p.y - 13, 15.6, 6.7, '#0000', '#fff1c7a1');
+  rect(p.x - 10, p.y - 16, 10, 6, 1, '#7d637d');
+  line([[p.x - 8, p.y - 14], [p.x - 3, p.y - 14]], '#e8c8ab', .7);
   drawMug(p.x + 6, p.y - 16, '#fff1ce', .69);
 }
 
@@ -541,47 +681,54 @@ function deskSeat(desk) {
 
 function drawChair(pos, occupied) {
   const p = iso(pos.x, pos.y);
-  glow(p.x, p.y + 1, 19, 8, '#4e333e75');
-  line([[p.x, p.y - 12], [p.x, p.y - 4]], '#635a6e', 3);
-  line([[p.x - 10, p.y - 2], [p.x, p.y - 5], [p.x + 10, p.y - 2]], '#514551', 2);
-  for (const x of [-10, 0, 10]) ellipse(p.x + x, p.y - 1, 2.7, 1.85, '#65515b');
-  rect(p.x - 12, p.y - 16, 25, 8, 4, '#6a607a');
-  ellipse(p.x, p.y - 14, 11.5, 4.8, '#9b8aa5');
+  glow(p.x, p.y + 1, 19, 8, '#271d33a5');
+  line([[p.x, p.y - 12], [p.x, p.y - 4]], '#b7947d', 2.7);
+  line([[p.x - 10, p.y - 2], [p.x, p.y - 5], [p.x + 10, p.y - 2]], '#3f3a4e', 2);
+  for (const x of [-10, 0, 10]) ellipse(p.x + x, p.y - 1, 2.7, 1.85, '#372f43');
+  rect(p.x - 12, p.y - 16, 25, 8, 4, '#3f4561');
+  ellipse(p.x, p.y - 14, 11.5, 4.8, '#647486', '#a2a39e');
   const high = occupied ? 26 : 33;
-  rect(p.x - 13, p.y - high, 18, high - 15, 6, '#6d637c', '#63516a');
-  rect(p.x - 11, p.y - high + 1, 15, 3.5, 1.8, '#a395b3');
+  rect(p.x - 13, p.y - high, 18, high - 15, 6, gradient(p.x - 13, p.y - high, p.x + 5, p.y - 15, ['#7c8ea1', '#48465f']), '#464254');
+  line([[p.x - 10, p.y - high + 4], [p.x + 1, p.y - high + 4]], '#d2c8b27c', .85);
 }
 
-function drawDesk(desk, activity, time, index) {
+function drawDesk(desk, activity, time, index, theme) {
   const active = Boolean(activity);
   const { x, y } = desk;
   const p = iso(x, y);
-  glow(p.x, p.y + 4, 45, 17, '#56364570');
+  glow(p.x + 4, p.y + 5, 48, 19, '#291d33a0');
   for (const [dx, dy] of [[-.57, -.35], [.5, -.35], [-.57, .28], [.5, .28]]) {
-    box(x + dx, y + dy, .1, .09, 0, 26, ['#c69679', '#8e6058', '#a77362']);
+    box(x + dx, y + dy, .1, .09, 0, 26, ['#bcb299', '#45556a', '#303b53']);
+    box(x + dx, y + dy, .1, .09, 0, 4, ['#d6ac7e', '#8c6c60', '#6d5152']);
   }
-  box(x - .63, y - .41, 1.29, .83, 24, 4, ['#f0c292', '#a77562', '#cb9371']);
+  const desktop = gradient(p.x - 38, p.y - 47, p.x + 35, p.y - 16, ['#ffe0ae', theme.wood[4], '#e5b081']);
+  box(x - .63, y - .41, 1.29, .83, 24, 4, [desktop, '#835547', '#b98064']);
+  const mat = iso(x + .08, y + .20, 28);
+  plane(x - .2, y + .045, .57, .34, '#445266', '#756268', 28);
+  glow(mat.x + 5, mat.y, 28, 11, theme.spill);
   const accent = iso(x - .53, y + .35, 28);
   const edge = iso(x + .56, y + .35, 28);
-  line([[accent.x, accent.y], [edge.x, edge.y]], '#f9d2a2', 1.15);
+  line([[accent.x, accent.y], [edge.x, edge.y]], '#fff0bc', 1.1);
 
   const monitor = iso(x - .17, y - .07, 28);
   const lamp = iso(x + .46, y - .28, 28);
   const k = iso(x + .15, y + .21, 28);
-  ellipse(lamp.x, lamp.y, 6.3, 2.8, '#97726d');
-  line([[lamp.x, lamp.y - 2], [lamp.x, lamp.y - 18], [lamp.x - 5, lamp.y - 24]], '#7c6674', 2.4);
-  glow(lamp.x - 7, lamp.y - 13, 18, 18, '#ffd98b56');
-  ellipse(lamp.x - 7, lamp.y - 20, 7.2, 2.15, '#ffd994');
-  rect(lamp.x - 14, lamp.y - 25, 14, 6, [5, 5, 1, 1], index % 2 ? '#a0788d' : '#b86b54');
+  ellipse(lamp.x, lamp.y, 6.3, 2.8, '#a07a66', '#74646b');
+  line([[lamp.x, lamp.y - 2], [lamp.x, lamp.y - 18], [lamp.x - 5, lamp.y - 24]], '#544c60', 2.8);
+  line([[lamp.x - .65, lamp.y - 3], [lamp.x - .65, lamp.y - 18]], '#e2b789', 1);
+  glow(lamp.x - 7, lamp.y - 13, 23, 21, theme.lamp);
+  ellipse(lamp.x - 7, lamp.y - 20, 7.2, 2.25, '#ffebb4');
+  rect(lamp.x - 14, lamp.y - 25, 14, 6, [5, 5, 1, 1], index % 2 ? '#635f72' : '#a25f4c');
+  line([[lamp.x - 12, lamp.y - 23], [lamp.x - 3, lamp.y - 23]], '#efd0a39c', .8);
 
   ellipse(monitor.x, monitor.y, 10, 3.8, '#9c786b');
   rect(monitor.x - 3.5, monitor.y - 6, 7, 6, 1.5, '#9f8a85');
   ctx.save();
   ctx.translate(monitor.x - 17, monitor.y - 31);
   ctx.transform(1, .20, 0, 1, 0, 0);
-  rect(-2, 0, 38, 26, 5, '#9c8787', '#826e76');
-  rect(0, 0, 35, 24, 4, '#e8dbcb', '#9f8581');
-  rect(3, 3, 26, 18, 2.6, active ? '#264c4a' : '#373746');
+  rect(-2, 0, 38, 26, 4, '#7e6c75', '#564756');
+  rect(0, 0, 35, 24, 3, gradient(0, 0, 35, 24, ['#f5e6cd', '#c9af9c']), '#77636a');
+  rect(3, 3, 26, 18, 2.25, active ? '#1e4043' : '#283244', '#676473');
   if (active) {
     glow(15, 12, 23, 16, '#95f3c15b');
     if (activity === 'supervise') {
@@ -597,10 +744,11 @@ function drawDesk(desk, activity, time, index) {
       rect(5, 6 + (time * 3 % 12), 22, 1.2, .4, '#ddfff03e');
     }
   } else {
-    line([[8, 13], [24, 13]], '#726c87', .85);
-    ellipse(8 + (time * 3 + index * 4) % 16, 13, 1.6, 1.6, '#c39cab');
+    line([[8, 13], [24, 13]], '#777f9a', .85);
+    ellipse(8 + (time * 3 + index * 4) % 16, 13, 1.6, 1.6, '#c8a8bd');
   }
-  ellipse(32, 19, 1.15, 1.15, active ? '#85c49a' : '#bba3a0');
+  polygon([{ x: 5, y: 4 }, { x: 22, y: 4 }, { x: 12, y: 19 }, { x: 5, y: 19 }], '#b6f0e91a');
+  ellipse(32, 19, 1.2, 1.2, active ? '#5eab88' : '#9b777e');
   ctx.restore();
 
   if (!active) {
@@ -657,8 +805,12 @@ function drawCharacter(placement, time) {
   const x = p.x;
   const y = p.y - seatLift - bob;
 
-  if (agent.id === selectedId) ellipse(p.x, p.y + 3, 24, 10, '#ffdd9755', '#ffe3af');
-  glow(p.x, p.y + 1, 23, 9, '#4b314b81');
+  if (agent.id === selectedId) {
+    glow(p.x, p.y + 3, 32, 14, '#ffe4a67d');
+    ellipse(p.x, p.y + 3, 24, 10, '#f8c97934', '#ffe3af');
+    ellipse(p.x, p.y + 3, 19, 7, '#0000', '#ffe3af64');
+  }
+  glow(p.x, p.y + 1, 23, 9, '#2823369b');
   if (atDesk) drawChair(actor, true);
   for (const sign of [-1, 1]) {
     const footX = x + sign * 6 + step * 2.8 * sign - (typing ? 3 : 0);
@@ -668,12 +820,14 @@ function drawCharacter(placement, time) {
     leg.push([footX, footY - 3]);
     line(leg, pal.shade, 5.8);
     ellipse(footX + 1, footY - 1, 5.5, 2.8, pal.eye);
+    line([[footX - 1, footY - 2], [footX + 3, footY - 2]], '#fff0d093', .7);
   }
 
   const shoulder = y - 24;
-  rect(x - 12.5, shoulder - 4, 25, 18, [8, 8, 5, 5], gradient(x - 12, shoulder, x + 12, shoulder, [pal.shade, pal.coat, pal.coat]));
-  rect(x - 1, shoulder + 3, 2, 9, 1, pal.trim);
-  polygon([{ x: x - 6, y: shoulder - 3 }, { x: x + 6, y: shoulder - 3 }, { x, y: shoulder + 6 }], pal.trim);
+  rect(x - 12.5, shoulder - 4, 25, 18, [8, 8, 5, 5], gradient(x - 12, shoulder + 8, x + 13, shoulder - 4, [pal.shade, pal.coat, pal.trim]), pal.shade);
+  rect(x - .8, shoulder + 4, 1.6, 9, .8, pal.trim);
+  polygon([{ x: x - 6, y: shoulder - 3 }, { x: x + 6, y: shoulder - 3 }, { x, y: shoulder + 5.5 }], pal.trim, pal.shade, .6);
+  rect(x + 5, shoulder + 4, 4.4, 3.1, .65, '#f8dfb0', pal.shade);
 
   if (typing) {
     ctx.save();
@@ -691,7 +845,7 @@ function drawCharacter(placement, time) {
     const handY = shoulder + (typing || reading ? 6 : gesturing ? 2 - Math.sin(time * 3) * 4 : 10) + lift - raiseMug;
     line([[x + sign * 10, shoulder + 1], [handX, handY]], pal.shade, 7.4);
     line([[x + sign * 10, shoulder], [handX, handY - 1]], pal.coat, 5.7);
-    ellipse(handX, handY, 3.4, 2.7, pal.skin);
+    ellipse(handX, handY, 3.4, 2.7, pal.skin, '#a4706255');
   }
   if (drinking) {
     const sip = Math.max(0, Math.sin(time * 1.6)) * 5;
@@ -703,7 +857,7 @@ function drawCharacter(placement, time) {
   }
 
   const head = shoulder - 10;
-  ellipse(x, head - 2, 14.9, 13.5, pal.hair);
+  ellipse(x, head - 2, 14.9, 13.5, gradient(x - 10, head - 14, x + 11, head + 3, [pal.shade, pal.hair]), '#2a203696');
   ellipse(x - 12.5, head + 1.8, 3.3, 3.9, pal.skin);
   ellipse(x + 12.5, head + 1.8, 3.3, 3.9, pal.skin);
   ellipse(x, head + .5, 12.6, 11.6, gradient(x, head - 9, x, head + 10, [pal.skin, pal.skin, '#de9d7c']));
@@ -712,10 +866,12 @@ function drawCharacter(placement, time) {
     ellipse(x + 1, head - 11, 8.1, 5.9, pal.hair);
     ellipse(x + 8, head - 8, 5.6, 5, pal.hair, undefined, .48);
     ellipse(x + 10.5, head - 4, 4, 4.8, pal.hair, undefined, -.30);
+    line([[x - 9, head - 10], [x - 4, head - 13], [x + 1, head - 12]], '#efa28280', .95);
   } else {
     ellipse(x - 3, head - 8, 10.4, 5.2, pal.hair, undefined, -.28);
     ellipse(x + 6, head - 9, 6.6, 4.5, pal.hair, undefined, .33);
     ellipse(x - 10, head - 4, 3.5, 4.2, pal.hair, undefined, .56);
+    line([[x - 10, head - 8], [x - 5, head - 12], [x + 1, head - 11]], pal.coat + '8c', .95);
   }
   ellipse(x - 7.8, head + 4, 2.8, 1.4, '#d578787d');
   ellipse(x + 7.8, head + 4, 2.8, 1.4, '#d578787d');
@@ -742,8 +898,9 @@ function drawCharacter(placement, time) {
     line([[x - 1, head], [x + 1, head]], pal.eye, 1);
   } else if (agent.agent === 'antigravity') {
     const halo = head - 16.3;
-    ellipse(x, halo, 8.2, 2.7, '#0000', '#ffe0a1');
-    glow(x, halo, 13, 6, '#ffbd8645');
+    glow(x, halo, 15, 8, '#ffbd867f');
+    ellipse(x, halo, 8.8, 3.1, '#f1c68136', '#573e58');
+    ellipse(x, halo, 7.6, 2.4, '#0000', '#ffe4a4');
   } else if (agent.agent === 'claude') {
     ellipse(x + 10, head - 7, 2.9, 2.9, '#ffe2a6');
     line([[x + 10, head - 11], [x + 10, head - 3]], '#fff0ca', .85);
@@ -793,8 +950,8 @@ function drawCat(now, time) {
   const curled = !cat.walking && cat.target.pose === 'curl';
   const gait = cat.walking ? Math.sin(time * 18) : 0;
   const reacting = now - cat.reactedAt < 1500;
-  const fur = '#d58b57';
-  const stripe = '#a25c43';
+  const fur = '#de965d';
+  const stripe = '#9b5842';
   glow(p.x, p.y + 2, 16, 6, '#4c324b85');
   ctx.save();
   ctx.translate(p.x, p.y - Math.abs(gait));
@@ -805,11 +962,12 @@ function drawCat(now, time) {
   ctx.strokeStyle = stripe;
   ctx.lineWidth = 2.8;
   ctx.stroke();
+  ellipse(-19, -11 + Math.sin(time * 3) * 3.7, 1.5, 1.5, '#efbc83');
   for (const sign of [-1, 1]) {
     const foot = sign * 7 + gait * sign * 2.8;
     ellipse(foot, curled ? -1 : -1.8 - Math.max(0, gait * sign) * 2.4, 3.7, 2, stripe);
   }
-  ellipse(-3.7, curled ? -4.6 : -6.8, curled ? 10 : 10.8, curled ? 5.1 : 6, fur, stripe);
+  ellipse(-3.7, curled ? -4.6 : -6.8, curled ? 10 : 10.8, curled ? 5.1 : 6, gradient(-10, -12, 2, 0, ['#f2bc7e', fur, '#b46b4d']), stripe);
   for (const x of [-8, -3, 2]) line([[x - 1, -10], [x + 1.2, -7]], '#ab65497d', 1.45);
   const head = curled ? -7.8 : -12;
   for (const x of [2, 10]) {
@@ -819,6 +977,8 @@ function drawCat(now, time) {
   ellipse(8.2, head, 7.2, 5.7, '#e6a66e', stripe);
   ellipse(11.5, head + 2, 3.6, 2.3, '#f5d8ad');
   ellipse(13.3, head + .9, 1, .74, '#814844');
+  line([[12.5, head + 2], [16.4, head + 1.4]], '#f5ddae', .7);
+  line([[12.2, head + 3], [16.2, head + 3.4]], '#f5ddae', .7);
   if (curled || reacting) {
     const dy = reacting ? -1 : .7;
     line([[5.3, head], [7.4, head + dy], [9, head]], '#513d42', 1.05);
@@ -955,13 +1115,14 @@ function syncCanvasSize() {
 function render(now) {
   if (!syncCanvasSize()) return;
   const time = reducedMotion.matches ? 0 : now / 1000;
+  const theme = THEMES[themeIndex];
   const scaleX = canvas.width / WIDTH;
   const scaleY = canvas.height / HEIGHT;
   if (roomDirty) {
     ctx = roomContext;
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     ctx.lineJoin = ctx.lineCap = 'round';
-    drawRoomBase();
+    drawRoomBase(theme);
     ctx = sceneContext;
     roomDirty = false;
   }
@@ -970,7 +1131,7 @@ function render(now) {
   ctx.drawImage(roomLayer, 0, 0);
   ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
   ctx.lineJoin = ctx.lineCap = 'round';
-  if (THEMES[themeIndex].id === 'rain') drawRain(time);
+  if (theme.id === 'rain') drawRain(time);
   stepCat(now);
   for (const { actor, desk, index, working } of placements) {
     stepActor(actor, now);
@@ -985,7 +1146,7 @@ function render(now) {
     { depth: 1.1, draw: () => drawPlant(.58, .55, .84) },
     { depth: 6.55, draw: () => drawCoffeeBar(time, brewing) },
     { depth: 7.09, draw: () => drawPlant(6.5, .59, 1.06) },
-    { depth: 8.04, draw: drawCouch },
+    { depth: 8.04, draw: () => drawCouch(theme) },
     { depth: 10.35, draw: drawStool },
     { depth: cat.x + cat.y + .03, draw: () => drawCat(now, time) },
     { depth: 11, draw: drawSideTable },
@@ -994,7 +1155,7 @@ function render(now) {
   DESKS.forEach((desk, index) => {
     const seated = placements.find((placement) => placement.index === index &&
       !placement.actor.walking && placement.actor.target.pose === 'chair');
-    furniture.push({ depth: desk.x + desk.y, draw: () => drawDesk(desk, seated?.activity, time, index) });
+    furniture.push({ depth: desk.x + desk.y, draw: () => drawDesk(desk, seated?.activity, time, index, theme) });
     if (!seated) {
       const seat = deskSeat(desk);
       furniture.push({ depth: seat.x + seat.y, draw: () => drawChair(seat, false) });
@@ -1383,6 +1544,7 @@ canvas.addEventListener('pointermove', (event) => {
 btnTheme.addEventListener('click', () => {
   themeIndex = (themeIndex + 1) % THEMES.length;
   const theme = THEMES[themeIndex];
+  document.body.dataset.theme = theme.id;
   document.getElementById('theme-icon').textContent = theme.icon;
   document.getElementById('theme-name').textContent = theme.name;
   btnTheme.setAttribute('aria-label', '창밖 날씨 전환. 현재 ' + theme.name);

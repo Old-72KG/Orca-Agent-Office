@@ -1,16 +1,36 @@
 :root {
   color-scheme: light;
   font-family: system-ui, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  color: #3a2d37;
-  background: #f3ede7;
-  --paper: #fffcf7;
-  --line: #e6d8ce;
-  --muted: #6f6067;
-  --accent: #86452e;
+  color: #2d3748;
+  background: #eaeef1;
+  --paper: #fffdf8;
+  --line: #d9ddd9;
+  --muted: #5f6270;
+  --accent: #805044;
+  --stage-back: #172b45;
+  --page-light: #fbf6ec;
+  --page-base: #eaeef1;
+  --scene-ink: #202f45;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 280px; background: radial-gradient(ellipse at 10% 0, #fff8ed, transparent 60%); }
+body {
+  margin: 0;
+  min-width: 280px;
+  background: radial-gradient(ellipse at 12% 0, var(--page-light), transparent 67%), var(--page-base);
+}
+body[data-theme="sunset"] {
+  --stage-back: #634052;
+  --page-light: #fff1dc;
+  --page-base: #f0e6e6;
+  --scene-ink: #3f2d43;
+}
+body[data-theme="day"] {
+  --stage-back: #839d9e;
+  --page-light: #fff7e6;
+  --page-base: #e7eeea;
+  --scene-ink: #263e44;
+}
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid #9e5534; outline-offset: 3px; }
 button:disabled { opacity: .4; cursor: default; }
@@ -29,11 +49,16 @@ h1, h2, p, dl, dd { margin: 0; }
   place-items: center;
   width: 40px;
   height: 40px;
-  color: #fff2dd;
-  background: #744959;
-  border-radius: 12px;
-  box-shadow: inset 0 -3px #583548;
-  font: 700 29px/1 system-ui, sans-serif;
+  background: linear-gradient(145deg, #3f6578, #27354c 70%);
+  border: 1px solid #293f54;
+  border-radius: 11px;
+  box-shadow: inset 0 1px #dae8e94d, 0 2px 4px #293f5424;
+}
+.brand-mark > span {
+  width: 20px;
+  height: 24px;
+  background: conic-gradient(from -120deg at 50% 50%, #ffdc9d 0deg 120deg, #d8a778 120deg 240deg, #83b9be 240deg);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.045em; line-height: 1.06; }
 .pill, .count { font-size: .75rem; font-weight: 700; border-radius: 20px; white-space: nowrap; }
@@ -62,7 +87,7 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 15px;
-  box-shadow: 0 6px 18px #6845390c;
+  box-shadow: 0 8px 24px #2137430b, 0 1px 3px #29334b13;
 }
 .office-card { overflow: hidden; }
 .card-header { justify-content: space-between; gap: 10px; padding: 14px 17px; }
@@ -70,15 +95,27 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
 .card-header p { color: var(--muted); margin-top: 4px; font-size: .82rem; line-height: 1.45; }
 .rooms { gap: 5px; white-space: nowrap; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .rooms button { min-height: 30px; padding: 0 9px; font-size: 1.1rem; }
-.stage { position: relative; isolation: isolate; container-type: inline-size; background: #302639; }
+.stage {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  background: var(--stage-back);
+}
+.stage::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  box-shadow: inset 0 1px 0 #fff6e14d, inset 0 -1px 0 #0d182b60;
+  pointer-events: none;
+}
 #office { display: block; width: 100%; aspect-ratio: 800 / 568; height: auto; cursor: default; }
 .scene-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .nameplate, .speech {
   position: absolute;
   top: 0;
   left: 0;
-  border: 1px solid #fff5e8a8;
-  box-shadow: 0 2px 7px #341d35a0;
+  border: 1px solid #fff5e88a;
+  box-shadow: 0 2px 7px #131b33a0;
 }
 .nameplate {
   transform: translate(-50%, 0);
@@ -89,7 +126,7 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
   border-radius: 20px;
   padding: 3px 8px;
   line-height: 1.2;
-  background: #302537;
+  background: var(--scene-ink);
   color: #fff9f1;
   font-size: clamp(11px, 1.1vw, 14px);
   font-weight: 690;
@@ -158,7 +195,7 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
   padding: 8px 9px;
   border-radius: 9px;
   border: 1px solid #e8ddd5;
-  background: #faf4ee;
+  background: #fbf6ef;
 }
 .roster-item:hover { border-color: #c8a899; background: #f8efe5; }
 .roster-item[aria-pressed="true"] { border-color: #bc8b73; background: #f7e9da; box-shadow: inset 3px 0 #a96649; }
@@ -203,6 +240,9 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
 @media (max-width: 650px) {
   .shell { padding-top: 13px; }
   .topbar { margin-bottom: 12px; }
+  .controls { gap: 6px; }
+  .controls button { padding-inline: 8px; font-size: .76rem; }
+  .clock { margin-right: 1px; font-size: .73rem; }
   .sidebar { grid-template-columns: 1fr; }
   .card-header { padding: 10px 12px; }
   .nameplate { padding: 2px 5px; }
