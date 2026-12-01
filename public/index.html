@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orca Agent Office</title>
+  <link rel="stylesheet" href="/style.css?v=3">
+  <script src="/app.js?v=3" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">⌂</span>
+        <h1>Orca Agent Office</h1>
+        <span id="live-pill" class="pill offline">연결 중</span>
+      </div>
+      <div class="controls">
+        <time id="clock" class="clock">--:--:-- KST</time>
+        <button id="btn-theme" type="button" aria-label="창밖 날씨 전환. 현재 서울 빗밤">
+          <span id="theme-icon" aria-hidden="true">☂</span> <span id="theme-name">서울 빗밤</span>
+        </button>
+        <button id="btn-privacy" type="button" aria-pressed="false"><span aria-hidden="true">🔒</span> 프라이버시 모드</button>
+        <button id="btn-demo" type="button" aria-pressed="false">데모</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="office-card" aria-labelledby="office-title">
+        <header class="card-header">
+          <div>
+            <h2 id="office-title">오피스</h2>
+            <p>캐릭터를 선택하면 작업 기록을 볼 수 있어요.</p>
+          </div>
+          <div class="rooms" id="rooms" hidden>
+            <button id="room-prev" type="button" aria-label="이전 방">‹</button>
+            <span id="room-page" aria-live="polite"></span>
+            <button id="room-next" type="button" aria-label="다음 방">›</button>
+          </div>
+        </header>
+        <div class="stage">
+          <canvas id="office" aria-label="서울 창가, 작업 책상과 커피 라운지가 있는 에이전트 오피스"></canvas>
+          <div id="scene-labels" class="scene-labels"></div>
+        </div>
+        <footer class="stage-footer">
+          <span><i class="legend-dot working"></i>작업 중</span>
+          <span><i class="legend-dot resting"></i>휴식 중</span>
+          <span><i class="legend-mail" aria-hidden="true">✉</i>메시지 이동</span>
+          <button id="btn-cat" type="button">고양이 쓰다듬기</button>
+          <span id="cat-response" class="sr-only" role="status"></span>
+        </footer>
+      </section>
+
+      <aside class="sidebar" aria-label="오피스 기록">
+        <section class="panel">
+          <h2 class="panel-title">에이전트 <span id="agent-count" class="count">0</span></h2>
+          <div id="roster" class="roster"></div>
+        </section>
+        <section class="panel inspector">
+          <h2 class="panel-title">작업 기록</h2>
+          <div id="inspector-body" class="inspector-body">
+            <p class="muted">오피스나 목록에서 에이전트를 선택하세요.</p>
+          </div>
+        </section>
+        <section class="panel">
+          <h2 class="panel-title">최근 실행</h2>
+          <div id="runs-list" class="runs-list"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>
