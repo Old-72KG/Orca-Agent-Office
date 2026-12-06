@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Orca Agent Office</title>
-  <link rel="stylesheet" href="/style.css?v=4">
-  <script src="/app.js?v=5" type="module"></script>
+  <link rel="stylesheet" href="/style.css?v=6">
+  <script src="/app.js?v=7" type="module"></script>
 </head>
 <body data-theme="rain">
   <div class="shell">
@@ -40,7 +40,12 @@
         </header>
         <div class="stage">
           <canvas id="office" aria-label="서울 창가와 중앙 통로, 작업석, 회의 공간, 커피 라운지가 있는 에이전트 오피스"></canvas>
-          <div id="scene-labels" class="scene-labels"></div>
+          <div id="scene-labels" class="scene-labels">
+            <div id="stage-speech-fallback" class="stage-speech-fallback" hidden aria-hidden="true">
+              <strong class="fallback-speaker"></strong>
+              <span class="fallback-text"></span>
+            </div>
+          </div>
         </div>
         <footer class="stage-footer">
           <span><i class="legend-dot working"></i>작업 중</span>
