@@ -6,6 +6,7 @@ import {
   THEMES, palette, fitView, hitTestPoint, layoutLabels,
   facingFrom, restFacing, useContext, drawRoom, drawRain, drawEntities,
 } from './scene.js';
+import { createTimeline } from './timeline.js';
 
 const canvas = document.getElementById('office');
 const stage = canvas.parentElement;
@@ -31,6 +32,9 @@ const clockEl = document.getElementById('clock');
 const rosterEl = document.getElementById('roster');
 const agentCountEl = document.getElementById('agent-count');
 const inspectorEl = document.getElementById('inspector-body');
+const timelineList = document.getElementById('timeline-list');
+const timelineEmpty = document.getElementById('timeline-empty');
+const timelineContext = document.getElementById('timeline-context');
 const runsListEl = document.getElementById('runs-list');
 const btnTheme = document.getElementById('btn-theme');
 const btnDemo = document.getElementById('btn-demo');
@@ -45,7 +49,16 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarsePointer = matchMedia('(pointer: coarse)');
 
 const AGENT_NAMES = { antigravity: 'Antigravity', codex: 'Codex', claude: 'Claude' };
-const STATUS_NAMES = { working: '작업 중', done: '작업 마침', idle: '대기 중' };
+const STATUS_NAMES = {
+  working: '작업 중', done: '작업 마침', idle: '대기 중', waiting: '응답 대기', blocked: '응답 대기',
+};
+const TIMELINE_LABELS = {
+  assigned: '작업 배정', started: '작업 시작', waiting: '응답 대기', approval: '승인 대기',
+  completed: '작업 완료', failed: '작업 실패', stopped: '작업 중단', turnEnded: '응답 종료',
+};
+const liveTimeline = createTimeline();
+const demoTimeline = createTimeline();
+const timelineRows = new Map();
 
 let state = { orcaConnected: false, agents: [], runs: [], activeLinks: [] };
 let themeIndex = 0;
@@ -56,6 +69,7 @@ let currentRoom = 0;
 let sceneRoom = '';
 let demoStartedAt = 0;
 let demoPhase = -1;
+let demoCycle = -1;
 let roomCount = 1;
 let placements = [];
 let links = [];
@@ -242,7 +256,7 @@ function frame(now) {
   if (now - lastFrame >= 1000 / 63) {
     const delta = Math.min(0.075, (now - lastFrame) / 1000);
     lastFrame = now;
-    if (demoMode && demoMoment(now) !== demoPhase) syncUi();
+    if (demoMode && refreshDemo(now)) syncUi();
     render(now, delta);
   }
   requestAnimationFrame(frame);
@@ -275,14 +289,28 @@ let speechDirty = true;
 let inspectorKey = '';
 let runsKey = '';
 
-function demoMoment(now) {
-  const elapsed = Math.max(0, now - demoStartedAt) % 23500;
-  return DEMO_EVENTS.findLastIndex(([at]) => elapsed >= at);
+function refreshDemo(now) {
+  const elapsed = Math.max(0, now - demoStartedAt);
+  const cycle = Math.floor(elapsed / 23500);
+  const phase = DEMO_EVENTS.findLastIndex(([at]) => elapsed % 23500 >= at);
+  if (cycle === demoCycle && phase === demoPhase) return false;
+  if (cycle !== demoCycle) demoTimeline.rebaseline();
+  demoCycle = cycle;
+  demoPhase = phase;
+  if (!privacyMode) observeDemo();
+  return true;
+}
+
+function observeDemo() {
+  demoTimeline.observe({
+    orcaConnected: true,
+    fetchedAt: Date.now(),
+    agents: effectiveAgents().map(({ id, agent, status }) => ({ id, agent, agentState: status })),
+  });
 }
 
 function effectiveAgents() {
-  if (!demoMode) return state.agents;
-  demoPhase = demoMoment(performance.now());
+  if (!demoMode) return state.agents.filter((agent) => agent.id);
   const agents = [...DEMO_AGENTS];
   for (let i = 0; i <= demoPhase; i++) {
     const [, agentIndex, update] = DEMO_EVENTS[i];
@@ -532,6 +560,60 @@ const clockFormat = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 });
 
+const timelineDateFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium',
+});
+
+function renderTimeline(agents) {
+  const entries = privacyMode ? [] : (demoMode ? demoTimeline : liveTimeline).entries;
+  const currentAgents = new Set(agents.map((agent) => agent.id));
+  const visibleKeys = new Set(entries.map((entry) => entry.key));
+  setText(timelineContext, demoMode ? '데모 · KST' : 'KST');
+  timelineList.hidden = entries.length === 0;
+  timelineEmpty.hidden = entries.length > 0;
+  setText(timelineEmpty, privacyMode ? '🔒 작업 타임라인 숨김' :
+    demoMode ? '데모가 진행되면 작업 변화가 표시돼요.' :
+    state.orcaConnected ? '이 페이지에서 관찰한 작업 변화가 표시돼요.' :
+    'Orca에 연결되면 작업 변화를 관찰해요.');
+
+  for (const [key, { element }] of timelineRows) {
+    if (visibleKeys.has(key)) continue;
+    element.remove();
+    timelineRows.delete(key);
+  }
+  entries.forEach((entry, index) => {
+    let row = timelineRows.get(entry.key);
+    if (!row) {
+      row = { element: document.createElement('li'), agentId: null };
+      timelineRows.set(entry.key, row);
+    }
+    const available = (demoMode || state.orcaConnected) && currentAgents.has(entry.agentId);
+    let item = row.element.firstElementChild;
+    if (!item || (item.tagName === 'BUTTON') !== available || row.agentId !== entry.agentId) {
+      item = document.createElement(available ? 'button' : 'div');
+      item.className = 'timeline-item';
+      item.innerHTML = '<span class="timeline-description"></span><time></time>';
+      const time = item.lastElementChild;
+      time.dateTime = new Date(entry.at).toISOString();
+      time.textContent = clockFormat.format(entry.at);
+      time.title = timelineDateFormat.format(entry.at) + ' KST';
+      item.firstElementChild.textContent = agentName(entry) + ' · ' + TIMELINE_LABELS[entry.kind];
+      if (available) {
+        item.type = 'button';
+        item.addEventListener('click', () => selectAgent(entry.agentId));
+      } else {
+        item.insertAdjacentHTML('beforeend', '<span class="timeline-unavailable">선택할 수 없음</span>');
+      }
+      row.agentId = entry.agentId;
+      row.element.replaceChildren(item);
+    }
+    if (available) item.setAttribute('aria-pressed', String(entry.agentId === selectedId));
+    if (timelineList.children[index] !== row.element) {
+      timelineList.insertBefore(row.element, timelineList.children[index] || null);
+    }
+  });
+}
+
 function renderInspector(agent) {
   const key = JSON.stringify([privacyMode, agent]);
   if (key === inspectorKey) return;
@@ -582,7 +664,7 @@ function syncUi(agents = orderedAgents()) {
   roomNext.disabled = currentRoom + 1 >= roomCount;
   setText(roomPage, (currentRoom + 1) + ' / ' + roomCount);
 
-  const liveCount = state.agents.filter((agent) => agent.status === 'working').length;
+  const liveCount = state.agents.filter((agent) => agent.id && agent.status === 'working').length;
   livePill.classList.toggle('live', state.orcaConnected);
   livePill.classList.toggle('offline', !state.orcaConnected);
   setText(livePill, demoMode ? '데모 · 작업 ' + agents.filter((agent) => agent.status === 'working').length :
@@ -590,6 +672,7 @@ function syncUi(agents = orderedAgents()) {
   setText(agentCountEl, String(agents.length));
   syncRoster(agents);
   renderInspector(selected);
+  renderTimeline(agents);
   renderRuns();
   syncScene(agents);
 }
@@ -608,6 +691,7 @@ async function fetchState() {
   } catch {
     state.orcaConnected = false;
   }
+  if (!privacyMode) liveTimeline.observe(state);
   syncUi();
   setTimeout(fetchState, 3000);
 }
@@ -644,12 +728,26 @@ btnTheme.addEventListener('click', () => {
 btnCat.addEventListener('click', petCat);
 btnPrivacy.addEventListener('click', () => {
   privacyMode = !privacyMode;
+  if (privacyMode) {
+    liveTimeline.clear();
+    demoTimeline.clear();
+  } else {
+    liveTimeline.observe(state);
+    if (demoMode) observeDemo();
+  }
   btnPrivacy.setAttribute('aria-pressed', String(privacyMode));
   syncUi();
 });
 btnDemo.addEventListener('click', () => {
   demoMode = !demoMode;
-  if (demoMode) demoStartedAt = performance.now();
+  demoTimeline.clear();
+  timelineRows.clear();
+  timelineList.replaceChildren();
+  if (demoMode) {
+    demoStartedAt = performance.now();
+    demoCycle = -1;
+    refreshDemo(demoStartedAt);
+  }
   btnDemo.setAttribute('aria-pressed', String(demoMode));
   syncUi();
 });

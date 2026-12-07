@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Orca Agent Office</title>
-  <link rel="stylesheet" href="/style.css?v=6">
-  <script src="/app.js?v=7" type="module"></script>
+  <link rel="stylesheet" href="/style.css?v=7">
+  <script src="/app.js?v=8" type="module"></script>
 </head>
 <body data-theme="rain">
   <div class="shell">
@@ -66,6 +66,11 @@
           <div id="inspector-body" class="inspector-body">
             <p class="muted">오피스나 목록에서 에이전트를 선택하세요.</p>
           </div>
+        </section>
+        <section class="panel" aria-labelledby="timeline-title">
+          <h2 class="panel-title" id="timeline-title">작업 타임라인 <span id="timeline-context" class="timeline-context">KST</span></h2>
+          <p id="timeline-empty" class="muted">Orca에 연결되면 작업 변화를 관찰해요.</p>
+          <ol id="timeline-list" class="timeline-list" hidden></ol>
         </section>
         <section class="panel">
           <h2 class="panel-title">최근 실행</h2>

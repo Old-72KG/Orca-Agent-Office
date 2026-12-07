@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectWorkers } from './orca-worker-state.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -55,6 +56,7 @@ let cachedState = {
   fetchedAt: 0,
   orcaConnected: false,
   agents: [],
+  timelineWorkers: null,
   runs: [],
   activeLinks: [],
   error: null,
@@ -67,41 +69,30 @@ async function pollOrca() {
   try {
     const [agentRes, workerRes, runRes] = await Promise.all([
       runOrca(['agent', 'list', '--environment', 'local', '--json']),
-      runOrca(['orchestration', 'worker-list', '--environment', 'local', '--json']),
+      runOrca(['orchestration', 'worker-list', '--environment', 'local', '--json', '--full']),
       runOrca(['orchestration', 'run-list', '--environment', 'local', '--json']),
     ]);
 
     const rawAgents = agentRes?.ok ? agentRes.result?.agents || [] : [];
-    const rawWorkers = workerRes?.ok ? workerRes.result?.workers || [] : [];
+    const rawWorkers = workerRes?.ok ? workerRes.result?.workers : null;
     const rawRuns = runRes?.ok ? (runRes.result?.runs || []).filter((r) => !r.legacy) : [];
 
-    // Map live or most-recent worker dispatches by workspace + agent type
-    const liveWorkers = rawWorkers.filter(
-      (w) => w.liveness === 'live' || w.state === 'ready' || w.state === 'running'
-    );
+    const timelineWorkers = Array.isArray(rawWorkers) ? projectWorkers(rawWorkers, rawAgents) : null;
+    const liveWorkers = (timelineWorkers || []).filter((worker) => worker.active && worker.agentId);
 
     const agents = rawAgents.map((a) => {
-      // Match live worker by workspace & agent
-      const matchedWorker = liveWorkers.find((w) => {
-        const sameWs = w.workspace && a.worktreeId && w.workspace === a.worktreeId;
-        const sameAgent = !w.agent || String(w.agent).startsWith(a.agent);
-        return sameWs && sameAgent;
-      });
+      const matchedWorker = liveWorkers.find((worker) => worker.agentId === a.orcaSessionId);
 
       const isOrchestrator =
         a.agent === 'antigravity' ||
         (a.title && a.title.includes('오케스트레이터'));
 
-      let status = a.state || 'idle';
-      if (matchedWorker && (matchedWorker.state === 'ready' || matchedWorker.state === 'running')) {
-        status = 'working';
-      }
-
       return {
         id: a.orcaSessionId,
         agent: a.agent || 'unknown',
         kind: a.kind || 'chat',
-        status,
+        status: a.state || 'idle',
+        agentState: a.state ?? null,
         role: matchedWorker ? 'worker' : isOrchestrator ? 'orchestrator' : 'agent',
         repo: a.repo || a.workspace || 'workspace',
         workspace: a.workspace || 'main',
@@ -110,7 +101,7 @@ async function pollOrca() {
         updatedAt: a.updatedAt || Date.now(),
         dispatchId: matchedWorker?.dispatchId || null,
         taskId: matchedWorker?.taskId || null,
-        workerState: matchedWorker?.state || null,
+        workerState: matchedWorker?.workerState || null,
       };
     });
 
@@ -141,6 +132,7 @@ async function pollOrca() {
       fetchedAt: Date.now(),
       orcaConnected: Boolean(agentRes?.ok),
       agents,
+      timelineWorkers,
       runs: rawRuns.slice(0, 6),
       activeLinks,
       error: agentRes?.ok ? null : agentRes?.error || 'Orca unavailable',

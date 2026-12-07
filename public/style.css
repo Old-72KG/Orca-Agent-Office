@@ -286,6 +286,30 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
 .run-id { display: block; color: var(--muted); font-family: Consolas, monospace; font-size: .73rem; }
 .muted { font-size: .8rem; line-height: 1.45; }
 
+.timeline-context { color: var(--muted); font-size: .74rem; font-weight: 400; white-space: nowrap; }
+.timeline-list { max-height: 184px; margin: 0; padding: 2px 4px; overflow: auto; list-style: none; }
+.timeline-list li + li { margin-top: 5px; }
+.timeline-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #e8ddd5;
+  border-radius: 8px;
+  background: #fbf6ef;
+  text-align: left;
+  font-size: .8rem;
+}
+button.timeline-item:hover { border-color: #c8a899; background: #f8efe5; }
+.timeline-item[aria-pressed="true"] { border-color: #bc8b73; background: #f7e9da; }
+.timeline-description { font-weight: 600; overflow-wrap: anywhere; }
+.timeline-item time, .timeline-unavailable { color: var(--muted); font-size: .74rem; }
+.timeline-item time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timeline-unavailable { grid-column: 1 / -1; }
+
 #btn-cat {
   margin-left: auto;
   padding: 4px 9px;
@@ -308,7 +332,7 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
 
 @media (max-width: 850px) {
   .main { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 650px) {
   .shell { padding-top: 13px; }
@@ -317,6 +341,7 @@ h1 { font-family: Georgia, "Malgun Gothic", serif; font-size: clamp(24px, 3vw, 3
   .controls button { padding-inline: 8px; font-size: .76rem; }
   .clock { margin-right: 1px; font-size: .73rem; }
   .sidebar { grid-template-columns: 1fr; }
+  .timeline-list { max-height: 148px; }
   .card-header { padding: 10px 12px; }
   #office { aspect-ratio: 582 / 640; }
   .nameplate { padding: 2px 6px; font-size: 11px; max-width: 44%; }
